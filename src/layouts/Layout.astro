@@ -16,7 +16,9 @@ interface Props {
 
 const { title, description = site.description, noindex = false } = Astro.props;
 const fullTitle = title ? `${title} | ${site.name}` : `${site.name}: biuro projektowe, zbiorniki, studnie, przepompownie`;
-const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/$/, '').replace(/\/index$/, '');
+// Ścieżka bez podkatalogu testowego (base); podkatalog dopisuje scripts/postbuild.mjs.
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const path = Astro.url.pathname.slice(Astro.url.pathname.startsWith(base) ? base.length : 0).replace(/\.html$/, '').replace(/\/$/, '').replace(/\/index$/, '');
 const canonical = new URL(path || '/', site.url).href;
 ---
 <!doctype html>

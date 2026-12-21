@@ -9,18 +9,14 @@ if (base) {
   const site = (process.env.PUBLIC_SITE_URL || '').replace(/\/$/, '');
   const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
   let n = 0;
-  for (const f of walk('dist').filter((f) => /\.(html|css|xml|txt|js)$/.test(f))) {
+  // Adresy, które już mają podkatalog (zasoby z Vite), zostają bez zmian.
+  const juz = `(?!${base.slice(1)}/)`;
+  for (const f of walk('dist').filter((f) => /\.(html|xml|txt)$/.test(f))) {
     let s = readFileSync(f, 'utf8');
     const before = s;
-    if (f.endsWith('.js')) {
-      s = s.replace(/(["'`])\/_astro\//g, `$1${base}/_astro/`);   // dynamiczne importy skryptów
-    } else {
-      s = s.replace(/(=["'])\/(?=[\w.#-]|["'])/g, `$1${base}/`)   // href="/kontakt", src="/_astro/…", href="/"
-        .replace(/(, ?)\/_astro\//g, `$1${base}/_astro/`)          // kolejne pozycje srcset
-        .replace(/url=\/(?=[\w.-]|["'])/g, `url=${base}/`)         // meta refresh przekierowań
-        .replace(/url\((["']?)\/(?=[\w.-])/g, `url($1${base}/`);   // czcionki i tła w CSS
-      if (site) s = s.split(`${site}/`).join(`${site}${base}/`);   // pełne adresy: canonical, og, sitemap
-    }
+    s = s.replace(new RegExp(`(=["'])\\/${juz}(?=[\\w.#?-]|["'])`, 'g'), `$1${base}/`) // href="/kontakt", href="/"
+      .replace(new RegExp(`url=\\/${juz}(?=[\\w.-]|["'])`, 'g'), `url=${base}/`);      // meta refresh przekierowań
+    if (site) s = s.split(`${site}/`).join(`${site}${base}/`).split(`${site}${base}${base}/`).join(`${site}${base}/`); // canonical, og, sitemap
     if (s !== before) { writeFileSync(f, s); n++; }
   }
   console.log(`postbuild: podkatalog ${base} w ${n} plikach`);

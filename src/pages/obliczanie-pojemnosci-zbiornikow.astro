@@ -188,7 +188,7 @@ const w0 = oblicz(DOMYSLNE);
     document.querySelector('[data-mini="uzyt"]')!.textContent = f(r.uzyt);
     pasek.style.transform = `scaleX(${r.calk > 0 ? Math.max(0, r.uzyt / r.calk) : 0})`;
     const opis = `Zbiornik modułowy: Sw ${f(w.sw)} m, Hw ${f(w.hw, 2)} m, h ${f(w.h)} m, półdennice Lwd ${f(w.lwd)} m, U-kształty 2,5 m: ${w.n25} szt., 3,0 m: ${w.n30} szt. Pojemność całkowita ${f(r.calk)} m³, użytkowa ${f(r.uzyt)} m³.`;
-    zapytaj.href = `/kontakt?zbiornik=${encodeURIComponent(opis)}#formularz`;
+    zapytaj.href = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/kontakt?zbiornik=${encodeURIComponent(opis)}#formularz`;
     scena?.ustaw(w);
   }
 

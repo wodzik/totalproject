@@ -51,9 +51,13 @@ if (!ograniczony) {
     }
   };
 
-  document.querySelectorAll<HTMLAnchorElement>('a[href^="/#"], a[href^="#"]').forEach((a) => {
+  // Linki do sekcji tej samej strony (także z podkatalogiem testowym, np. /totalproject/#oferta).
+  const sciezka = (p: string) => p.replace(/(index)?(\.html)?\/?$/, '');
+  document.querySelectorAll<HTMLAnchorElement>('a[href*="#"]').forEach((a) => {
+    const url = new URL(a.href);
+    if (url.origin !== location.origin || sciezka(url.pathname) !== sciezka(location.pathname)) return;
     a.addEventListener('click', (e) => {
-      const id = a.getAttribute('href')!.split('#')[1];
+      const id = url.hash.slice(1);
       const cel = id && document.getElementById(id);
       if (!cel) return;
       e.preventDefault();
