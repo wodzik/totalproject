@@ -1,0 +1,56 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHead from '../components/PageHead.astro';
+import ContactForm from '../components/ContactForm.astro';
+import Icon from '../components/Icon.astro';
+import { site } from '../data/site';
+const mapa = `https://www.openstreetmap.org/search?query=${encodeURIComponent(`${site.address.street.replace('ul. ', '')}, ${site.address.city}`)}`;
+---
+<Layout title="Kontakt" description={`Kontakt z biurem projektowym ${site.name}: ${site.address.street}, ${site.address.city}, ${site.email}, tel. ${site.phone}. Formularz zapytania.`}>
+  <PageHead title="Kontakt" lead="Opisz inwestycję, a przygotujemy propozycję dokumentacji: od doboru elementów po projekt wykonawczy." />
+
+  <section class="section kontakt milimetrowy">
+    <div class="wrap kontakt__grid">
+      <div class="kontakt__dane">
+        <a class="karta" href={`mailto:${site.email}`} data-wjazd>
+          <Icon name="mail" /><span><small>E-mail</small>{site.email}</span>
+        </a>
+        <a class="karta" href={`tel:${site.phoneHref}`} data-wjazd>
+          <Icon name="phone" /><span><small>Telefon</small>{site.phone}</span>
+        </a>
+        <a class="karta" href={mapa} rel="noopener" target="_blank" data-wjazd>
+          <Icon name="pin" /><span><small>Adres (otwiera mapę)</small>{site.address.street}, {site.address.city}</span>
+        </a>
+        <table class="firma mono" data-wjazd>
+          <caption class="visually-hidden">Dane firmy</caption>
+          <tr><th>Firma</th><td>{site.owner}</td></tr>
+          <tr><th>NIP</th><td>{site.nip}</td></tr>
+          <tr><th>REGON</th><td>{site.regon}</td></tr>
+        </table>
+      </div>
+      <div class="kontakt__form" id="formularz" data-wjazd>
+        <h2>Formularz zapytania</h2>
+        <ContactForm />
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .kontakt__grid { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: start; }
+  .kontakt__dane { display: grid; gap: 1rem; }
+  .karta {
+    display: flex; align-items: center; gap: 1.1rem; padding: 1.25rem 1.4rem; background: #fff; text-decoration: none; color: var(--granat);
+    border: 1px solid rgb(12 42 77 / 0.14); border-left: 4px solid var(--pomarancz); font-weight: 650; font-size: 1.1rem;
+    transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease);
+  }
+  .karta:hover { transform: translateX(6px); box-shadow: 0 20px 40px -28px rgb(12 42 77 / 0.5); }
+  .karta :global(svg) { width: 1.8rem; height: 1.8rem; flex: none; color: var(--pomarancz-ciemny); }
+  .karta small { display: block; font-weight: 500; font-size: 0.8rem; color: var(--tekst-70); }
+  .firma { width: 100%; border-collapse: collapse; font-size: 0.85rem; background: #fff; margin-top: 0.5rem; }
+  .firma th, .firma td { border: 1px solid rgb(12 42 77 / 0.2); padding: 0.6rem 0.8rem; text-align: left; }
+  .firma th { width: 7rem; color: var(--tekst-70); font-weight: 500; }
+  .kontakt__form { background: #fff; border: 1px solid rgb(12 42 77 / 0.14); padding: clamp(1.5rem, 4vw, 2.75rem); box-shadow: 0 40px 80px -60px rgb(12 42 77 / 0.6); }
+  .kontakt__form h2 { font-size: var(--step-2); }
+  @media (max-width: 900px) { .kontakt__grid { grid-template-columns: 1fr; } }
+</style>

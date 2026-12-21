@@ -1,0 +1,45 @@
+---
+import { Image } from 'astro:assets';
+import logo from '../assets/brand/logo-biale.png';
+import { site, nav } from '../data/site';
+---
+<footer class="site-footer arkusz">
+  <div class="wrap site-footer__grid">
+    <div>
+      <Image src={logo} alt={site.name} width={220} class="site-footer__logo" />
+      <p class="site-footer__lead">Biuro projektowe: dokumentacja techniczna dla budownictwa inżynieryjnego i prefabrykowanego.</p>
+    </div>
+    <div>
+      <p class="site-footer__h">Kontakt</p>
+      <p>{site.owner}<br />{site.address.street}<br />{site.address.city}</p>
+      <p><a href={`mailto:${site.email}`}>{site.email}</a><br /><a href={`tel:${site.phoneHref}`}>tel. {site.phone}</a></p>
+    </div>
+    <div>
+      <p class="site-footer__h">Strona</p>
+      <ul>{nav.map((i) => <li><a href={i.href}>{i.label}</a></li>)}</ul>
+    </div>
+  </div>
+  <div class="wrap site-footer__tab mono">
+    <span>NIP {site.nip}</span><span>REGON {site.regon}</span><span>Uprawnienia {site.licence}</span><span>© {new Date().getFullYear()} {site.name}</span>
+  </div>
+</footer>
+
+<style>
+  .site-footer { padding-top: clamp(3.5rem, 7vw, 5.5rem); color: rgb(255 255 255 / 0.85); }
+  .site-footer__grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 2.5rem; padding-bottom: 3rem; }
+  .site-footer__logo { width: 200px; margin-bottom: 1.25rem; }
+  .site-footer__lead { max-width: 34ch; }
+  .site-footer__h { font-weight: 700; font-stretch: 112%; color: #fff; margin-bottom: 0.7rem; }
+  .site-footer ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; }
+  .site-footer a { color: #fff; text-decoration-color: rgb(255 255 255 / 0.35); }
+  .site-footer a:hover { color: var(--pomarancz); }
+  /* Tabliczka rysunkowa: dane firmy w komórkach, jak w rogu arkusza. */
+  .site-footer__tab { display: flex; flex-wrap: wrap; border: 1px solid rgb(159 208 255 / 0.35); font-size: 0.82rem; margin-bottom: 2rem; }
+  .site-footer__tab span { padding: 0.7rem 1rem; border-right: 1px solid rgb(159 208 255 / 0.35); flex: 1 1 auto; }
+  .site-footer__tab span:last-child { border-right: 0; }
+  @media (max-width: 800px) {
+    .site-footer__grid { grid-template-columns: 1fr; }
+    .site-footer__tab span { border-right: 0; border-bottom: 1px solid rgb(159 208 255 / 0.35); flex-basis: 100%; }
+    .site-footer__tab span:last-child { border-bottom: 0; }
+  }
+</style>

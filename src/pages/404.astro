@@ -1,0 +1,12 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHead from '../components/PageHead.astro';
+---
+<Layout title="Nie ma takiej strony" noindex>
+  <PageHead title="Nie ma takiej strony" lead="Ten element nie pasuje do projektu. Sprawdź adres albo wróć na stronę główną.">
+    <p style="margin-top: 2rem; display: flex; gap: 0.9rem; flex-wrap: wrap">
+      <a class="btn btn--pomarancz" href="/">Strona główna</a>
+      <a class="btn btn--jasny" href="/obliczanie-pojemnosci-zbiornikow">Kalkulator zbiornika</a>
+    </p>
+  </PageHead>
+</Layout>

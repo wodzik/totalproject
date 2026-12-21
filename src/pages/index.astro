@@ -1,0 +1,297 @@
+---
+// Strona główna: treści „O firmie” i oferty przeniesione ze starej strony; opisy kroków montażu i podpisy przy modelach napisane nowe.
+import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
+import Teren from '../components/Teren.astro';
+import { site } from '../data/site';
+
+const tytul = 'Projektujemy zbiorniki, studnie i przepompownie';
+
+const oferta = [
+  {
+    id: 'zbiorniki',
+    model: 'zbiorniki',
+    tytul: 'Prefabrykowane zbiorniki modułowe',
+    wstep: 'W zależności od etapu realizacji oferujemy:',
+    lista: [
+      'doradztwo w zakresie doboru zbiornika o wymaganych parametrach technicznych,',
+      'rysunki techniczne zbiorników wraz z parametrami funkcjonalno-użytkowymi,',
+      'projekty budowlane oraz wykonawcze,',
+      'wytyczne posadowienia dostosowane do istniejących warunków gruntowo-wodnych oraz obliczenia stateczności.',
+    ],
+    podpis: 'Półdennice i U-kształty łączone w osi zbiornika.',
+    link: { href: '/obliczanie-pojemnosci-zbiornikow', label: 'Dobór zbiornika online' },
+  },
+  {
+    id: 'zbiorniki-przeciwpozarowe',
+    model: 'ppoz',
+    tytul: 'Zbiorniki przeciwpożarowe',
+    wstep: 'Dokumentacja budowlana i wykonawcza:',
+    lista: ['doradztwo techniczne,', 'wytyczne technologiczne,', 'dokumentacja w wersji edytowalnej,', 'autoryzacja projektów.'],
+    podpis: 'Zbiornik ze stropem, kominami włazowymi i rurą ssawną.',
+  },
+  {
+    id: 'studnie',
+    model: 'studnie',
+    tytul: 'Studnie z kręgów betonowych',
+    wstep: 'W zależności od etapu realizacji oferujemy:',
+    lista: [
+      'doradztwo w zakresie doboru studni o wymaganych parametrach technicznych,',
+      'rysunki techniczne studni wraz z parametrami funkcjonalno-użytkowymi,',
+      'projekty budowlane oraz wykonawcze,',
+      'rysunki wykonawcze korpusów.',
+    ],
+    podpis: 'Dno, kręgi i płyta pokrywowa z kominem włazowym.',
+  },
+  {
+    id: 'zabezpieczenia-studni',
+    model: 'zabezpieczenia',
+    tytul: 'Zabezpieczenia studni betonowych',
+    wstep: 'Dokumentacja budowlana i wykonawcza:',
+    lista: ['doradztwo techniczne,', 'obliczenia stateczności,', 'projekty zabezpieczeń przed wyporem,', 'studnie zapuszczane.'],
+    podpis: 'Wypór wody gruntowej Qw równoważą ciężar studni Q1 i grunt na odsadzce Q2.',
+  },
+  {
+    id: 'przepompownie',
+    model: 'przepompownie',
+    tytul: 'Przepompownie',
+    wstep: 'Przepompownie deszczowe i kanalizacyjne:',
+    lista: ['realizacja nowych obiektów,', 'prace modernizacyjne,', 'przeglądy techniczne.'],
+    podpis: 'Przekrój: dwie pompy zatapialne, rury tłoczne i napływ.',
+  },
+];
+
+const kroki = [
+  { t: 'Półdennica', d: 'Pierwszy element zamyka zbiornik od czoła. Długość wewnętrzna półdennicy Lwd: 2,5, 2,8 albo 3,0 m.' },
+  { t: 'U-kształty', d: 'Elementy wydłużające o długości 2,5 i 3,0 m dokładane w osi zbiornika. Ich liczba ustala długość i pojemność.' },
+  { t: 'Druga półdennica', d: 'Zamyka zbiornik. Szerokość wewnętrzna Sw od 4,6 do 8,0 m, wysokość wewnętrzna Hw od 1,5 do 3,0 m.' },
+  { t: 'Zbiornik gotowy', d: 'Pojemność całkowita i użytkowa wynika z wymiarów. Policz ją dla swojego zestawu elementów.' },
+];
+---
+<Layout>
+  <!-- Hero: arkusz blueprint, model zbiornika składa się z prefabrykatów i napełnia. -->
+  <section class="hero arkusz">
+    <div class="wrap hero__grid">
+      <div class="hero__text">
+        <p class="hero__meta" data-intro-rest>Biuro projektowe w Gdańsku, na rynku od {site.since} roku</p>
+        <h1 data-intro>{tytul.split(' ').map((w) => <span class="slowo"><span>{w}</span></span>)}</h1>
+        <div data-intro-rest>
+          <p class="hero__lead">Wielobranżowa dokumentacja techniczna dla budownictwa inżynieryjnego i prefabrykowanego, na każdym etapie realizacji: od doboru elementów po projekt wykonawczy.</p>
+          <div class="hero__actions">
+            <a class="btn btn--pomarancz" href="/obliczanie-pojemnosci-zbiornikow"><Icon name="calc" />Oblicz pojemność zbiornika</a>
+            <a class="btn btn--jasny" href="/kontakt">Napisz do nas</a>
+          </div>
+        </div>
+      </div>
+      <div class="hero__rysunek">
+        <div class="scena hero__scena"><canvas data-scena="hero" aria-label="Model zbiornika modułowego składanego z prefabrykatów" role="img"></canvas></div>
+        <table class="tabliczka mono">
+          <tr><td colspan="2">{site.name}</td><td>Arkusz 01</td></tr>
+          <tr><td>Zbiornik modułowy</td><td>Sw 6,0 m</td><td>Hw 2,5 m</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="liczby">
+    <div class="wrap liczby__grid">
+      <div class="liczba" data-wjazd>
+        <p class="liczba__v mono"><span data-licznik={site.since} data-od="1990">{site.since}</span></p>
+        <p>rok założenia biura</p>
+      </div>
+      <div class="liczba" data-wjazd>
+        <p class="liczba__v mono">bez ograniczeń</p>
+        <p>uprawnienia do projektowania i kierowania robotami budowlanymi</p>
+      </div>
+      <div class="liczba" data-wjazd>
+        <p class="liczba__v mono"><span data-licznik="5">5</span> specjalizacji</p>
+        <p>zbiorniki, zbiorniki ppoż., studnie, zabezpieczenia studni, przepompownie</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section o-firmie" id="o-firmie">
+    <div class="wrap o-firmie__grid">
+      <div data-wjazd>
+        <span class="wymiar"></span>
+        <h2>O firmie</h2>
+      </div>
+      <div class="o-firmie__tekst" data-wjazd>
+        <p class="o-firmie__lead">
+          Biuro projektowe TOTAL PROJECT działa na rynku od 2016 r. Specjalizujemy się w sporządzaniu wielobranżowych dokumentacji technicznych
+          dla budownictwa inżynieryjnego oraz prefabrykowanego, we wszystkich stadiach realizacji.
+        </p>
+        <p>
+          Dzięki wieloletniej praktyce nasze doradztwo oraz rozwiązania techniczne cechuje jakość, optymalność i niezawodność.
+          Wypracowane standardy oraz nowoczesne oprogramowanie pozwalają nam oferować dokumentacje najwyższej jakości,
+          dostosowane do wszelkich wymagań inwestorów.
+        </p>
+      </div>
+      <aside class="pieczatka" data-wjazd>
+        <p class="pieczatka__rola mono">Założyciel i główny konstruktor</p>
+        <p class="pieczatka__imie">mgr inż. Sławomir Golonka</p>
+        <p>Absolwent Wydziału Inżynierii Lądowej i Środowiska Politechniki Gdańskiej.</p>
+        <p class="pieczatka__upr mono">Uprawnienia bez ograniczeń<br />nr {site.licence}</p>
+      </aside>
+    </div>
+  </section>
+
+  <Teren />
+
+  <!-- Montaż: przypięta sekcja; żuraw stoi w miejscu, przewijanie go obraca i odkłada prefabrykaty. -->
+  <section class="montaz arkusz" id="montaz" data-montaz>
+    <div class="scena montaz__scena"><canvas aria-label="Żuraw wieżowy montuje zbiornik z prefabrykatów" role="img"></canvas></div>
+    <div class="wrap montaz__wrap">
+      <div class="montaz__panel">
+        <span class="wymiar"></span>
+        <h2>Montaż zbiornika</h2>
+        <p class="montaz__wstep">Przewiń, żeby złożyć zbiornik z prefabrykatów.</p>
+        <ol class="montaz__kroki">
+          {kroki.map((k, i) => (
+            <li data-krok class:list={{ 'is-active': i === 0 }}>
+              <span class="montaz__nr mono">{String(i + 1).padStart(2, '0')}</span>
+              <div><strong>{k.t}</strong><p>{k.d}</p></div>
+            </li>
+          ))}
+        </ol>
+        <a class="btn btn--pomarancz" href="/obliczanie-pojemnosci-zbiornikow"><Icon name="calc" />Policz pojemność</a>
+      </div>
+    </div>
+    <div class="montaz__pasek"><span data-postep></span></div>
+  </section>
+
+  <section class="section oferta milimetrowy" id="oferta">
+    <div class="wrap">
+      <div class="oferta__head" data-wjazd>
+        <span class="wymiar"></span>
+        <h2>Oferta</h2>
+        <p>Dokumentacja na każdym etapie: doradztwo, rysunki techniczne, projekty budowlane i wykonawcze, obliczenia.</p>
+      </div>
+      {oferta.map((o, i) => (
+        <article class:list={['usluga', { 'usluga--odwr': i % 2 }]} id={o.id}>
+          <div class="usluga__tekst" data-wjazd>
+            <h3>{o.tytul}</h3>
+            <p class="usluga__wstep">{o.wstep}</p>
+            <ul>{o.lista.map((l) => <li>{l}</li>)}</ul>
+            {o.link && <a class="btn" href={o.link.href}>{o.link.label}<Icon name="arrow" /></a>}
+          </div>
+          <figure class="usluga__model">
+            <div class="scena jasna usluga__scena"><canvas data-oferta={o.model} aria-label={`Model 3D: ${o.tytul}`} role="img"></canvas></div>
+            <figcaption><span>{o.podpis}</span><span class="usluga__obrot mono">Przeciągnij, aby obrócić</span></figcaption>
+          </figure>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="section cta">
+    <div class="wrap cta__grid">
+      <a class="cta__karta cta__karta--calc" href="/obliczanie-pojemnosci-zbiornikow" data-wjazd>
+        <span class="mono">Kalkulator</span>
+        <strong>Oblicz pojemność zbiornika modułowego</strong>
+        <span class="cta__link">Dobierz wymiary <Icon name="arrow" /></span>
+      </a>
+      <a class="cta__karta" href="/kontakt" data-wjazd>
+        <span class="mono">Kontakt</span>
+        <strong>Zapytaj o dokumentację dla swojej inwestycji</strong>
+        <span class="cta__link">{site.email} <Icon name="arrow" /></span>
+      </a>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  /* ---------- Hero ---------- */
+  .hero { overflow: hidden; }
+  .hero__grid { display: grid; grid-template-columns: 0.95fr 1.05fr; gap: clamp(2rem, 4vw, 4rem); align-items: center; padding-block: clamp(3rem, 7vw, 6rem); }
+  .hero__meta { color: var(--linia); font-weight: 500; margin-bottom: 1.4rem; display: flex; align-items: center; gap: 0.8rem; }
+  .hero__meta::before { content: ''; width: 2.5rem; height: 2px; background: var(--pomarancz); }
+  .hero h1 { font-size: clamp(2.5rem, 1.6rem + 3.6vw, 5rem); font-stretch: 122%; }
+  .slowo { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.06em; margin-right: 0.22em; }
+  .slowo > span { display: inline-block; }
+  .hero__lead { font-size: var(--step-1); color: rgb(255 255 255 / 0.82); max-width: 50ch; line-height: 1.55; }
+  .hero__actions { display: flex; flex-wrap: wrap; gap: 0.9rem; margin-top: 2rem; }
+  .hero__rysunek { position: relative; border: 1px solid rgb(159 208 255 / 0.35); background: rgb(12 42 77 / 0.5); }
+  .hero__scena { aspect-ratio: 5 / 4; }
+  .tabliczka { position: absolute; right: -1px; bottom: -1px; border-collapse: collapse; font-size: 0.75rem; color: var(--linia); background: var(--granat); }
+  .tabliczka td { border: 1px solid rgb(159 208 255 / 0.45); padding: 0.4rem 0.7rem; }
+
+  /* ---------- Liczby ---------- */
+  .liczby { background: #fff; border-bottom: 1px solid rgb(12 42 77 / 0.1); }
+  .liczby__grid { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .liczba { padding: 2rem 2rem 1.6rem 0; border-right: 1px solid rgb(12 42 77 / 0.1); }
+  .liczba + .liczba { padding-left: 2rem; }
+  .liczba:last-child { border-right: 0; }
+  .liczba__v { font-size: var(--step-2); color: var(--granat); margin-bottom: 0.3rem; }
+  .liczba p:last-child { color: var(--tekst-70); margin: 0; max-width: 34ch; }
+
+  /* ---------- O firmie ---------- */
+  .o-firmie__grid { display: grid; grid-template-columns: 0.8fr 1.3fr 0.9fr; gap: clamp(2rem, 4vw, 4rem); align-items: start; }
+  .o-firmie__lead { font-size: var(--step-1); line-height: 1.55; color: var(--granat); }
+  .o-firmie__tekst p:last-child { color: var(--tekst-70); }
+  /* Pieczątka projektanta: ramka z podwójną linią. */
+  .pieczatka { border: 2px solid var(--granat); outline: 1px solid var(--granat); outline-offset: 4px; padding: 1.5rem; background: #fff; rotate: -1.5deg; }
+  .pieczatka p { margin-bottom: 0.6rem; }
+  .pieczatka__rola { font-size: 0.8rem; color: var(--pomarancz-ciemny); }
+  .pieczatka__imie { font-size: var(--step-1); font-weight: 750; font-stretch: 112%; color: var(--granat); }
+  .pieczatka__upr { font-size: 0.85rem; border-top: 1px dashed rgb(12 42 77 / 0.4); padding-top: 0.75rem; margin: 0; }
+
+  /* ---------- Montaż ---------- */
+  .montaz { position: relative; height: 100vh; min-height: 620px; overflow: hidden; }
+  .montaz__scena { position: absolute; inset: 0; }
+  .montaz__wrap { position: relative; height: 100%; display: flex; align-items: center; pointer-events: none; }
+  .montaz__panel { width: min(420px, 100%); pointer-events: auto; background: rgb(12 42 77 / 0.78); backdrop-filter: blur(4px); border: 1px solid rgb(159 208 255 / 0.3); padding: 2rem; }
+  .montaz__wstep { color: var(--linia); }
+  .montaz__kroki { list-style: none; padding: 0; margin: 0 0 1.75rem; display: grid; gap: 0.25rem; }
+  .montaz__kroki li { display: grid; grid-template-columns: 2.5rem 1fr; gap: 0.5rem; padding: 0.7rem 0; border-top: 1px solid rgb(159 208 255 / 0.18); opacity: 0.45; transition: opacity 0.4s; }
+  .montaz__kroki li.is-active { opacity: 1; }
+  .montaz__kroki li p { display: none; margin: 0.3rem 0 0; font-size: 0.95rem; color: rgb(255 255 255 / 0.8); }
+  .montaz__kroki li.is-active p { display: block; }
+  .montaz__nr { color: var(--pomarancz); }
+  .montaz__pasek { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgb(159 208 255 / 0.15); }
+  .montaz__pasek span { display: block; height: 100%; background: var(--pomarancz); transform: scaleX(0); transform-origin: left; }
+
+  /* ---------- Oferta ---------- */
+  .oferta__head { max-width: 60ch; margin-bottom: clamp(2rem, 5vw, 4rem); }
+  .oferta__head p { color: var(--tekst-70); font-size: var(--step-1); line-height: 1.5; }
+  .usluga { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: clamp(2rem, 5vw, 5rem); align-items: center; padding-block: clamp(2.5rem, 5vw, 4rem); border-top: 1px solid rgb(12 42 77 / 0.12); }
+  .usluga--odwr .usluga__tekst { order: 2; }
+  .usluga__wstep { font-weight: 600; color: var(--granat); }
+  .usluga ul { list-style: none; padding: 0; margin-bottom: 1.75rem; }
+  .usluga li { position: relative; padding: 0.45rem 0 0.45rem 1.6rem; border-bottom: 1px dashed rgb(12 42 77 / 0.15); }
+  .usluga li::before { content: ''; position: absolute; left: 0; top: 1.05rem; width: 0.85rem; height: 2px; background: var(--pomarancz); }
+  .usluga__model { margin: 0; }
+  .usluga__scena { aspect-ratio: 4 / 3; background: #fff; border: 1px solid rgb(12 42 77 / 0.12); }
+  .usluga figcaption { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.9rem; color: var(--tekst-70); padding-top: 0.7rem; }
+  .usluga__obrot { font-size: 0.75rem; white-space: nowrap; }
+  @media (pointer: coarse) { .usluga__obrot { display: none; } }
+
+  /* ---------- CTA ---------- */
+  .cta { padding-top: 0; }
+  .cta__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .cta__karta {
+    display: grid; gap: 1rem; padding: clamp(1.75rem, 4vw, 3rem); text-decoration: none; color: var(--granat);
+    background: #fff; border: 1px solid rgb(12 42 77 / 0.15); transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease);
+  }
+  .cta__karta:hover { transform: translateY(-4px); box-shadow: 0 30px 50px -30px rgb(12 42 77 / 0.45); }
+  .cta__karta--calc { background: var(--pomarancz); border-color: var(--pomarancz); }
+  .cta__karta .mono { font-size: 0.8rem; }
+  .cta__karta strong { font-size: var(--step-2); font-stretch: 115%; line-height: 1.1; }
+  .cta__link { display: inline-flex; align-items: center; gap: 0.5em; font-weight: 650; }
+  .cta__link :global(svg) { width: 1.2em; height: 1.2em; transition: transform 0.3s var(--ease); }
+  .cta__karta:hover .cta__link :global(svg) { transform: translateX(6px); }
+
+  @media (max-width: 960px) {
+    .hero__grid, .o-firmie__grid, .usluga, .cta__grid { grid-template-columns: 1fr; }
+    .usluga--odwr .usluga__tekst { order: 0; }
+    .liczby__grid { grid-template-columns: 1fr; }
+    .liczba, .liczba + .liczba { padding: 1.4rem 0; border-right: 0; border-bottom: 1px solid rgb(12 42 77 / 0.1); }
+    .pieczatka { rotate: 0deg; }
+    .montaz__wrap { align-items: flex-end; padding-bottom: 1.5rem; }
+    .montaz__panel { padding: 1.25rem; }
+    .montaz__panel h2 { font-size: var(--step-2); }
+    .montaz__wstep, .montaz__panel .wymiar { display: none; }
+    .montaz__kroki li:not(.is-active) { display: none; }
+    .montaz__kroki { margin-bottom: 1rem; }
+  }
+</style>

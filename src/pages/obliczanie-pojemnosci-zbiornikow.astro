@@ -1,0 +1,289 @@
+---
+// Kalkulator pojemności zbiornika modułowego. Obliczenia: src/lib/zbiornik.ts (1:1 z Drupala, test: npm test).
+// Formularz działa bez 3D; model w src/lib/3d/kalkulator.ts ładuje się osobno.
+import Layout from '../layouts/Layout.astro';
+import PageHead from '../components/PageHead.astro';
+import Icon from '../components/Icon.astro';
+import { SZEROKOSCI, WYSOKOSCI, POLDENNICE, DOMYSLNE, H_MIN, oblicz } from '../lib/zbiornik';
+
+const f = (n: number, d = 1) => n.toLocaleString('pl-PL', { minimumFractionDigits: d, maximumFractionDigits: d });
+const w0 = oblicz(DOMYSLNE);
+---
+<Layout title="Obliczanie pojemności zbiorników" description="Kalkulator pojemności prefabrykowanego zbiornika modułowego: wybierz szerokość, wysokość, półdennice i liczbę U-kształtów, a model 3D i pojemność przeliczą się od razu.">
+  <PageHead title="Obliczanie pojemności zbiorników" lead="Skonfiguruj zbiornik modułowy: wybierz wymiary i liczbę elementów, a model i pojemność przeliczą się od razu." />
+
+  <section class="section kalk milimetrowy">
+    <div class="wrap kalk__grid">
+      <form class="kalk__form" data-kalk>
+        <fieldset class="blok" data-wjazd>
+          <legend><span class="blok__nr mono">A</span>Dane wymiarowe [m]</legend>
+
+          <div class="pole">
+            <p class="pole__label" id="l-sw">Szerokość wewnętrzna zbiornika <b class="mono">Sw</b></p>
+            <div class="segmenty" role="radiogroup" aria-labelledby="l-sw">
+              {SZEROKOSCI.map((v) => (
+                <label><input type="radio" name="sw" value={v} checked={v === DOMYSLNE.sw} /><span class="mono">{f(v)}</span></label>
+              ))}
+            </div>
+          </div>
+
+          <div class="pole">
+            <p class="pole__label" id="l-hw">Wysokość wewnętrzna zbiornika <b class="mono">Hw</b></p>
+            <div class="segmenty" role="radiogroup" aria-labelledby="l-hw">
+              {WYSOKOSCI.map((v) => (
+                <label><input type="radio" name="hw" value={v} checked={v === DOMYSLNE.hw} /><span class="mono">{f(v, 2)}</span></label>
+              ))}
+            </div>
+          </div>
+
+          <div class="pole">
+            <label class="pole__label" for="wypelnienie">Wysokość wypełnienia <b class="mono">h</b></label>
+            <div class="suwak">
+              <input id="wypelnienie" name="h" type="range" min={H_MIN} max={DOMYSLNE.hw} step="0.1" value={DOMYSLNE.h} aria-describedby="h-opis" />
+              <output class="suwak__v mono" for="wypelnienie" data-h>{f(DOMYSLNE.h)} m</output>
+            </div>
+            <p class="pole__opis" id="h-opis">Mniejsza niż wysokość wewnętrzna zbiornika Hw (od {f(H_MIN)} m do Hw).</p>
+          </div>
+        </fieldset>
+
+        <fieldset class="blok" data-wjazd>
+          <legend><span class="blok__nr mono">B</span>Półdennice: elementy zamykające</legend>
+          <div class="pole">
+            <p class="pole__label" id="l-lwd">Długość wewnętrzna półdennicy <b class="mono">Lwd</b></p>
+            <div class="segmenty" role="radiogroup" aria-labelledby="l-lwd">
+              {POLDENNICE.map((v) => (
+                <label><input type="radio" name="lwd" value={v} checked={v === DOMYSLNE.lwd} /><span class="mono">{f(v)}</span></label>
+              ))}
+            </div>
+          </div>
+          <dl class="czastkowe mono">
+            <div><dt>Pojemność całkowita (2 szt.)</dt><dd data-o="pc">{f(w0.poldennice.calk)} m³</dd></div>
+            <div><dt>Pojemność użytkowa (2 szt.)</dt><dd data-o="pu">{f(w0.poldennice.uzyt)} m³</dd></div>
+          </dl>
+        </fieldset>
+
+        <fieldset class="blok" data-wjazd>
+          <legend><span class="blok__nr mono">C</span><span>U-kształty: elementy wydłużające <b class="mono">Lwu</b></span></legend>
+          {[{ n: 'n25', l: '2,5 m', k: 'u25' }, { n: 'n30', l: '3,0 m', k: 'u30' }].map((u) => (
+            <div class="pole pole--u">
+              <label class="pole__label" for={u.n}>Liczba elementów przedłużających {u.l}</label>
+              <div class="licznik">
+                <button type="button" data-krok={-1} data-cel={u.n} aria-label={`Odejmij element ${u.l}`}>−</button>
+                <input id={u.n} name={u.n} type="number" min="0" max="20" step="1" value="0" inputmode="numeric" />
+                <button type="button" data-krok={1} data-cel={u.n} aria-label={`Dodaj element ${u.l}`}>+</button>
+              </div>
+              <dl class="czastkowe mono">
+                <div><dt>Pojemność całkowita</dt><dd data-o={`${u.k}c`}>0,0 m³</dd></div>
+                <div><dt>Pojemność użytkowa</dt><dd data-o={`${u.k}u`}>0,0 m³</dd></div>
+              </dl>
+            </div>
+          ))}
+        </fieldset>
+      </form>
+
+      <aside class="kalk__wynik">
+        <div class="kalk__sticky">
+          <div class="scena jasna kalk__scena">
+            <canvas data-kalk-scena aria-label="Model 3D zbiornika o wybranych wymiarach" role="img"></canvas>
+            <span class="kalk__obrot mono">Przeciągnij, aby obrócić</span>
+          </div>
+          <div class="wynik" id="wynik" aria-live="polite">
+            <p class="wynik__tytul">Parametry użytkowe zbiornika</p>
+            <dl class="wynik__wym mono">
+              <div><dt>Szerokość nominalna</dt><dd><span data-o="sz">{f(w0.szerokosc)}</span> m</dd></div>
+              <div><dt>Długość nominalna</dt><dd><span data-o="dl">{f(w0.dlugosc, 2)}</span> m</dd></div>
+              <div><dt>Wysokość wewnętrzna</dt><dd><span data-o="wy">{f(w0.wysokosc, 2)}</span> m</dd></div>
+            </dl>
+            <div class="wynik__poj">
+              <div>
+                <p>Pojemność całkowita</p>
+                <p class="wynik__v mono"><span data-o="calk">{f(w0.calk)}</span> m³</p>
+              </div>
+              <div>
+                <p>Pojemność użytkowa</p>
+                <p class="wynik__v wynik__v--woda mono"><span data-o="uzyt">{f(w0.uzyt)}</span> m³</p>
+              </div>
+            </div>
+            <div class="wynik__pasek" aria-hidden="true"><span data-pasek></span></div>
+            <a class="btn btn--pomarancz wynik__btn" href="/kontakt" data-zapytaj>Zapytaj o ten zbiornik <Icon name="arrow" /></a>
+          </div>
+        </div>
+      </aside>
+    </div>
+    <a class="mini mono" href="#wynik" aria-hidden="true" tabindex="-1">
+      <span>Całkowita <b data-mini="calk">{f(w0.calk)}</b> m³</span><span>Użytkowa <b data-mini="uzyt">{f(w0.uzyt)}</b> m³</span>
+    </a>
+  </section>
+</Layout>
+
+<script>
+  import { oblicz, DOMYSLNE, H_MIN, type Wymiary } from '../lib/zbiornik';
+
+  const form = document.querySelector<HTMLFormElement>('[data-kalk]')!;
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-kalk-scena]')!;
+  const h = form.querySelector<HTMLInputElement>('#wypelnienie')!;
+  const hOut = form.querySelector<HTMLOutputElement>('[data-h]')!;
+  const zapytaj = document.querySelector<HTMLAnchorElement>('[data-zapytaj]')!;
+  const pasek = document.querySelector<HTMLElement>('[data-pasek]')!;
+  const o = (k: string) => document.querySelector<HTMLElement>(`[data-o="${k}"]`)!;
+  const f = (n: number, d = 1) => n.toLocaleString('pl-PL', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const ograniczony = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let scena: { ustaw(w: Wymiary): void } | undefined;
+  new IntersectionObserver(([e], io) => {
+    if (!e.isIntersecting) return;
+    io.disconnect();
+    import('../lib/3d/kalkulator').then(({ kalkulatorScena }) => (scena = kalkulatorScena(canvas, odczytaj())));
+  }, { rootMargin: '300px' }).observe(canvas);
+
+  const liczba = (name: string) => {
+    const el = form.elements.namedItem(name) as HTMLInputElement;
+    const v = Math.max(0, Math.min(20, Math.round(Number(el.value) || 0)));
+    el.value = String(v);
+    return v;
+  };
+  const radio = (name: string, fallback: number) => Number((form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value) ?? fallback);
+
+  function odczytaj(): Wymiary {
+    const hw = radio('hw', DOMYSLNE.hw);
+    // h nie może przekroczyć Hw: suwak kończy się na Hw.
+    h.max = String(hw);
+    const hv = Math.min(hw, Math.max(H_MIN, Number(h.value)));
+    h.value = String(hv);
+    return { sw: radio('sw', DOMYSLNE.sw), hw, h: hv, lwd: radio('lwd', DOMYSLNE.lwd), n25: liczba('n25'), n30: liczba('n30') };
+  }
+
+  // Liczby dochodzą do nowej wartości zamiast skakać.
+  const animuj = (el: HTMLElement, cel: number, d = 1) => {
+    const od = Number(el.dataset.v ?? cel);
+    el.dataset.v = String(cel);
+    if (ograniczony || od === cel) { el.textContent = f(cel, d); return; }
+    const t0 = performance.now();
+    const krok = (t: number) => {
+      const p = Math.min(1, (t - t0) / 500);
+      el.textContent = f(od + (cel - od) * (1 - (1 - p) ** 3), d);
+      if (p < 1 && el.dataset.v === String(cel)) requestAnimationFrame(krok);
+    };
+    requestAnimationFrame(krok);
+  };
+
+  function przelicz() {
+    const w = odczytaj();
+    const r = oblicz(w);
+    hOut.textContent = `${f(w.h)} m`;
+    h.style.setProperty('--p', String((w.h - H_MIN) / (w.hw - H_MIN || 1)));
+    o('pc').textContent = `${f(r.poldennice.calk)} m³`;
+    o('pu').textContent = `${f(r.poldennice.uzyt)} m³`;
+    // Jak w oryginale: suma (liczba × pojemność jednego elementu).
+    o('u25c').textContent = `${f(r.u25.calk)} m³ (${r.u25.szt} × ${f(r.u25.jedn.calk)} m³)`;
+    o('u25u').textContent = `${f(r.u25.uzyt)} m³ (${r.u25.szt} × ${f(r.u25.jedn.uzyt)} m³)`;
+    o('u30c').textContent = `${f(r.u30.calk)} m³ (${r.u30.szt} × ${f(r.u30.jedn.calk)} m³)`;
+    o('u30u').textContent = `${f(r.u30.uzyt)} m³ (${r.u30.szt} × ${f(r.u30.jedn.uzyt)} m³)`;
+    animuj(o('sz'), r.szerokosc);
+    animuj(o('dl'), r.dlugosc, 2);
+    animuj(o('wy'), r.wysokosc, 2);
+    animuj(o('calk'), r.calk);
+    animuj(o('uzyt'), r.uzyt);
+    document.querySelector('[data-mini="calk"]')!.textContent = f(r.calk);
+    document.querySelector('[data-mini="uzyt"]')!.textContent = f(r.uzyt);
+    pasek.style.transform = `scaleX(${r.calk > 0 ? Math.max(0, r.uzyt / r.calk) : 0})`;
+    const opis = `Zbiornik modułowy: Sw ${f(w.sw)} m, Hw ${f(w.hw, 2)} m, h ${f(w.h)} m, półdennice Lwd ${f(w.lwd)} m, U-kształty 2,5 m: ${w.n25} szt., 3,0 m: ${w.n30} szt. Pojemność całkowita ${f(r.calk)} m³, użytkowa ${f(r.uzyt)} m³.`;
+    zapytaj.href = `/kontakt?zbiornik=${encodeURIComponent(opis)}#formularz`;
+    scena?.ustaw(w);
+  }
+
+  form.addEventListener('input', przelicz);
+  form.addEventListener('change', przelicz);
+  form.addEventListener('submit', (e) => e.preventDefault());
+  form.querySelectorAll<HTMLButtonElement>('[data-krok]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const el = form.elements.namedItem(b.dataset.cel!) as HTMLInputElement;
+      el.value = String(Math.max(0, Math.min(20, Number(el.value) + Number(b.dataset.krok))));
+      przelicz();
+    }),
+  );
+  przelicz();
+</script>
+
+<style>
+  .kalk__grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(2rem, 4vw, 3.5rem); align-items: start; }
+  .kalk__form { display: grid; gap: 1.5rem; }
+  .blok { border: 1px solid rgb(12 42 77 / 0.15); background: #fff; padding: 1.5rem clamp(1.25rem, 3vw, 2rem) 1.75rem; margin: 0; min-width: 0; }
+  legend { display: flex; align-items: center; gap: 0.75rem; font-weight: 750; font-stretch: 112%; font-size: var(--step-1); color: var(--granat); padding: 0 0.5rem; margin-left: -0.5rem; }
+  .blok__nr { display: grid; place-items: center; width: 2rem; height: 2rem; border: 2px solid var(--pomarancz); color: var(--pomarancz-ciemny); font-size: 0.9rem; }
+  .pole { margin-top: 1.25rem; }
+  .pole__label { display: block; font-weight: 600; margin-bottom: 0.6rem; color: var(--tekst); }
+  .pole__label b { color: var(--pomarancz-ciemny); font-weight: 500; }
+  .pole__opis { font-size: 0.88rem; color: var(--tekst-70); margin: 0.5rem 0 0; }
+
+  /* Przyciski wyboru wymiaru: zaznaczony wygląda jak wciśnięty klawisz. */
+  .segmenty { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .segmenty label { position: relative; }
+  .segmenty input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .segmenty span {
+    display: block; min-width: 3.9rem; text-align: center; padding: 0.65rem 0.7rem; border: 1.5px solid rgb(12 42 77 / 0.22);
+    background: var(--papier); color: var(--granat); font-size: 0.95rem; transition: background-color 0.2s, color 0.2s, border-color 0.2s, transform 0.2s var(--ease);
+  }
+  .segmenty label:hover span { border-color: var(--granat); transform: translateY(-2px); }
+  .segmenty input:checked + span { background: var(--granat); border-color: var(--granat); color: #fff; box-shadow: inset 0 -4px 0 var(--pomarancz); }
+  .segmenty input:focus-visible + span { outline: 3px solid var(--pomarancz); outline-offset: 2px; }
+
+  .suwak { display: flex; align-items: center; gap: 1rem; }
+  .suwak input { flex: 1; appearance: none; height: 8px; background: linear-gradient(90deg, var(--woda) calc(var(--p, 0.2) * 100%), var(--beton) 0); border-radius: 4px; cursor: pointer; }
+  .suwak input::-webkit-slider-thumb { appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 3px solid var(--granat); box-shadow: 0 4px 10px rgb(12 42 77 / 0.25); }
+  .suwak input::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid var(--granat); }
+  .suwak__v { min-width: 4.5rem; text-align: right; font-size: 1.15rem; color: var(--woda); }
+
+  .licznik { display: inline-flex; border: 1.5px solid rgb(12 42 77 / 0.22); }
+  .licznik button { width: 3rem; font: 600 1.4rem var(--font-sans); background: var(--papier); border: 0; color: var(--granat); cursor: pointer; transition: background-color 0.2s, color 0.2s; }
+  .licznik button:hover { background: var(--granat); color: #fff; }
+  .licznik input { width: 4.5rem; text-align: center; font: 500 1.2rem var(--font-mono); border: 0; border-inline: 1.5px solid rgb(12 42 77 / 0.22); padding: 0.6rem 0; -moz-appearance: textfield; }
+  .licznik input::-webkit-inner-spin-button { appearance: none; }
+  .pole--u + .pole--u { border-top: 1px dashed rgb(12 42 77 / 0.2); padding-top: 1.25rem; }
+
+  .czastkowe { margin: 1rem 0 0; font-size: 0.85rem; display: grid; gap: 0.3rem; }
+  .czastkowe div { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px dotted rgb(12 42 77 / 0.25); padding-bottom: 0.3rem; }
+  .czastkowe dt { color: var(--tekst-70); }
+  .czastkowe dd { margin: 0; color: var(--granat); text-align: right; }
+
+  .kalk__wynik { position: sticky; top: 92px; }
+  .kalk__sticky { display: grid; gap: 1rem; }
+  .kalk__scena { aspect-ratio: 16 / 9; max-height: 42vh; width: 100%; background: #fff; border: 1px solid rgb(12 42 77 / 0.15); }
+  .kalk__obrot { position: absolute; left: 0.8rem; bottom: 0.6rem; font-size: 0.72rem; color: var(--tekst-70); }
+  @media (pointer: coarse) { .kalk__obrot { display: none; } }
+
+  .wynik { background: var(--granat); color: #fff; padding: clamp(1.25rem, 3vw, 2rem); }
+  .wynik__tytul { font-weight: 750; font-stretch: 112%; font-size: var(--step-1); }
+  .wynik__wym { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 0 0 1rem; font-size: 0.82rem; border: 1px solid rgb(159 208 255 / 0.3); }
+  .wynik__wym div { padding: 0.7rem 0.8rem; border-right: 1px solid rgb(159 208 255 / 0.3); }
+  .wynik__wym div:last-child { border-right: 0; }
+  .wynik__wym dt { color: var(--linia); }
+  .wynik__wym dd { margin: 0.2rem 0 0; font-size: 1.2rem; }
+  .wynik__poj { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .wynik__poj p { margin: 0; color: var(--linia); }
+  .wynik__v { font-size: clamp(2rem, 1.4rem + 2vw, 3rem); color: #fff !important; line-height: 1.1; margin-top: 0.2rem !important; }
+  .wynik__v--woda { color: #7cc3ff !important; }
+  .wynik__pasek { height: 6px; background: rgb(159 208 255 / 0.2); margin: 0.9rem 0 1.1rem; }
+  .wynik__pasek span { display: block; height: 100%; background: var(--woda); transform-origin: left; transition: transform 0.5s var(--ease); }
+  .wynik__btn { width: 100%; justify-content: center; }
+
+  /* Telefon: wynik zawsze widoczny na dole ekranu, pełne zestawienie pod formularzem. */
+  .mini { display: none; }
+  @media (max-width: 960px) {
+    .kalk__grid { grid-template-columns: 1fr; }
+    .kalk__wynik { position: static; }
+    .mini {
+      display: flex; justify-content: space-around; gap: 1rem; position: sticky; bottom: 0; z-index: 20; margin-top: 2rem;
+      background: var(--granat); color: #fff; padding: 0.85rem var(--gutter); text-decoration: none; font-size: 0.9rem;
+      box-shadow: 0 -10px 30px -10px rgb(12 42 77 / 0.4);
+    }
+    .mini b { color: var(--pomarancz); font-weight: 500; font-size: 1.1rem; }
+  }
+  @media (max-width: 520px) {
+    .czastkowe div { display: grid; gap: 0.1rem; }
+    .czastkowe dd { text-align: left; }
+    legend b { font-weight: 500; color: var(--pomarancz-ciemny); }
+    .wynik__wym { grid-template-columns: 1fr; }
+    .wynik__wym div { border-right: 0; border-bottom: 1px solid rgb(159 208 255 / 0.3); }
+  }
+</style>

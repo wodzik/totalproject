@@ -1,0 +1,154 @@
+---
+// Formularz kontaktowy bez backendu: Web3Forms przesyła wiadomość mailem na site.email.
+// Z JS wysyła w tle i pokazuje komunikat; bez JS zwykły POST i przekierowanie na /dziekujemy.
+// Klucz: web3formsKey w src/data/site.ts. Opis w docs/formularz.md.
+import { site, web3formsKey } from '../data/site';
+---
+<form class="contact-form" data-contact-form action="https://api.web3forms.com/submit" method="POST">
+  <input type="hidden" name="access_key" value={web3formsKey} />
+  <input type="hidden" name="from_name" value="Formularz totalproject.eu" />
+  <input type="hidden" name="redirect" value={`${site.url}/dziekujemy`} />
+
+  <div class="row">
+    <div class="field">
+      <label for="cf-name">Imię i nazwisko</label>
+      <input id="cf-name" name="name" type="text" autocomplete="name" required />
+    </div>
+    <div class="field">
+      <label for="cf-company">Firma <span>(opcjonalnie)</span></label>
+      <input id="cf-company" name="firma" type="text" autocomplete="organization" />
+    </div>
+  </div>
+  <div class="row">
+    <div class="field">
+      <label for="cf-email">Adres e-mail</label>
+      <input id="cf-email" name="email" type="email" autocomplete="email" required />
+    </div>
+    <div class="field">
+      <label for="cf-phone">Telefon <span>(opcjonalnie)</span></label>
+      <input id="cf-phone" name="telefon" type="tel" autocomplete="tel" />
+    </div>
+  </div>
+  <div class="field">
+    <label for="cf-subject">Czego dotyczy zapytanie</label>
+    <select id="cf-subject" name="subject" required>
+      <option value="">Wybierz</option>
+      <option>Zbiorniki modułowe</option>
+      <option>Zbiorniki przeciwpożarowe</option>
+      <option>Studnie</option>
+      <option>Zabezpieczenia studni</option>
+      <option>Przepompownie</option>
+      <option>Inne</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="cf-message">Wiadomość</label>
+    <textarea id="cf-message" name="message" rows="7" required></textarea>
+  </div>
+
+  <!-- Pułapka na boty: ludzie nie widzą tego pola. -->
+  <div class="honeypot" aria-hidden="true">
+    <label for="cf-botcheck">Zostaw to pole puste</label>
+    <input id="cf-botcheck" name="botcheck" type="checkbox" tabindex="-1" autocomplete="off" />
+  </div>
+
+  <p class="contact-form__note">
+    Administratorem danych jest {site.owner}, {site.address.street}, {site.address.city}. Dane z formularza wykorzystujemy
+    tylko do odpowiedzi na zapytanie. Masz prawo dostępu do swoich danych, ich poprawienia i usunięcia: napisz na {site.email}.
+  </p>
+  <button class="btn btn--pomarancz" type="submit">Wyślij zapytanie</button>
+  <p class="form-status" role="status" aria-live="polite"></p>
+</form>
+
+<script>
+  import { site } from '../data/site';
+
+  const MESSAGES = {
+    sending: 'Wysyłamy wiadomość…',
+    sent: 'Dziękujemy, wiadomość została wysłana. Odpowiemy najszybciej, jak to możliwe.',
+    invalid: 'Uzupełnij zaznaczone pola i wyślij jeszcze raz.',
+    failed: `Nie udało się wysłać wiadomości. Spróbuj ponownie albo napisz na ${site.email}.`,
+  };
+
+  // Z kalkulatora: /kontakt?zbiornik=… wstawia parametry zbiornika do treści wiadomości.
+  const zbiornik = new URLSearchParams(location.search).get('zbiornik');
+
+  document.querySelectorAll<HTMLFormElement>('[data-contact-form]').forEach((form) => {
+    if (zbiornik) {
+      const msg = form.querySelector<HTMLTextAreaElement>('textarea[name="message"]');
+      const temat = form.querySelector<HTMLSelectElement>('select[name="subject"]');
+      if (msg && !msg.value) msg.value = `Dzień dobry,\nproszę o informację w sprawie zbiornika.\n\n${zbiornik.slice(0, 600)}\n`;
+      if (temat) temat.value = 'Zbiorniki modułowe';
+    }
+    const status = form.querySelector<HTMLElement>('.form-status')!;
+    const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    form.noValidate = true;
+
+    const setStatus = (text: string, state: 'ok' | 'error' | 'busy') => {
+      status.textContent = text;
+      status.dataset.state = state;
+    };
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const fields = [...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('input[required], textarea[required], select[required]')];
+      fields.forEach((f) => f.setAttribute('aria-invalid', String(!f.checkValidity())));
+      const firstInvalid = fields.find((f) => !f.checkValidity());
+      if (firstInvalid) { setStatus(MESSAGES.invalid, 'error'); firstInvalid.focus(); return; }
+
+      const data = Object.fromEntries(new FormData(form));
+      if (data.botcheck) { setStatus(MESSAGES.sent, 'ok'); form.reset(); return; }
+
+      const key = String(data.access_key ?? '');
+      if (!key || key.startsWith('WSTAW')) {
+        console.error('Brak klucza Web3Forms: ustaw web3formsKey w src/data/site.ts');
+        setStatus(MESSAGES.failed, 'error');
+        return;
+      }
+
+      button.disabled = true;
+      setStatus(MESSAGES.sending, 'busy');
+      try {
+        const res = await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ ...data, subject: `totalproject.eu: ${data.subject}`, temat: data.subject }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.success) throw new Error(json.message || res.statusText);
+        setStatus(MESSAGES.sent, 'ok');
+        form.reset();
+        fields.forEach((f) => f.removeAttribute('aria-invalid'));
+      } catch (err) {
+        console.error(err);
+        setStatus(MESSAGES.failed, 'error');
+      } finally {
+        button.disabled = false;
+      }
+    });
+  });
+</script>
+
+<style>
+  .contact-form { display: grid; gap: 1.15rem; }
+  .field { display: grid; gap: 0.4rem; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.15rem; }
+  label { font-weight: 600; color: var(--granat); font-size: 0.95rem; }
+  label span { font-weight: 400; color: var(--tekst-70); }
+  input, textarea, select {
+    font: inherit; color: var(--tekst); background: #fff; width: 100%;
+    border: 1.5px solid rgb(12 42 77 / 0.22); border-radius: var(--radius); padding: 0.8rem 0.95rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input:hover, textarea:hover, select:hover { border-color: rgb(12 42 77 / 0.45); }
+  input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; border-color: var(--granat); box-shadow: 0 0 0 4px rgb(255 107 26 / 0.35); }
+  @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+  [aria-invalid='true'] { border-color: #b3261e; }
+  textarea { resize: vertical; min-height: 9rem; }
+  .honeypot { position: absolute; left: -9999px; }
+  .contact-form__note { font-size: 0.9rem; color: var(--tekst-70); margin: 0; }
+  .contact-form .btn { justify-self: start; }
+  .form-status { margin: 0; font-weight: 600; min-height: 1.5em; }
+  .form-status[data-state='ok'] { color: #13795b; }
+  .form-status[data-state='error'] { color: #b3261e; }
+</style>

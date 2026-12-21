@@ -1,0 +1,56 @@
+---
+// Pas „teren budowy” na całą szerokość: buldożer przejeżdża przy przewijaniu (src/scripts/ruch.ts, funkcja buldozer).
+// Pod spodem linia wymiarowa z kilometrażem. Bez JS buldożer stoi na początku pasa.
+const znaczniki = Array.from({ length: 13 }, (_, i) => i * 10);
+---
+<div class="teren milimetrowy" data-buldozer aria-hidden="true">
+  <div class="teren__scena">
+    <div class="teren__slad slad"></div>
+    <svg class="teren__svg" viewBox="0 0 240 124" width="240" height="124">
+      <g class="buldozer">
+        <!-- hałda ziemi przed lemieszem -->
+        <path class="halda" d="M222 112 C228 92 240 80 252 82 C266 84 276 100 282 112 Z" fill="#c9a37a" stroke="#0c2a4d" stroke-width="2" />
+        <!-- gąsienica -->
+        <rect x="8" y="80" width="186" height="34" rx="17" fill="#2b3542" stroke="#0c2a4d" stroke-width="2.5" />
+        <path d="M18 80 H184 M18 114 H184" stroke="#5d6b7b" stroke-width="2" stroke-dasharray="5 4" />
+        <g class="kolo"><circle cx="25" cy="97" r="13" fill="#5d6b7b" stroke="#0c2a4d" stroke-width="2.5" /><path d="M25 86 V108 M14 97 H36" stroke="#0c2a4d" stroke-width="2" /></g>
+        <g class="kolo"><circle cx="177" cy="97" r="13" fill="#5d6b7b" stroke="#0c2a4d" stroke-width="2.5" /><path d="M177 86 V108 M166 97 H188" stroke="#0c2a4d" stroke-width="2" /></g>
+        <g class="kolo"><circle cx="64" cy="101" r="7" fill="#8392a3" stroke="#0c2a4d" stroke-width="2" /><path d="M64 95 V107" stroke="#0c2a4d" stroke-width="1.5" /></g>
+        <g class="kolo"><circle cx="101" cy="101" r="7" fill="#8392a3" stroke="#0c2a4d" stroke-width="2" /><path d="M101 95 V107" stroke="#0c2a4d" stroke-width="1.5" /></g>
+        <g class="kolo"><circle cx="138" cy="101" r="7" fill="#8392a3" stroke="#0c2a4d" stroke-width="2" /><path d="M138 95 V107" stroke="#0c2a4d" stroke-width="1.5" /></g>
+        <!-- korpus, kabina, rura wydechowa -->
+        <path d="M30 80 V54 H96 V14 H150 L162 54 H170 V80 Z" fill="#ff6b1a" stroke="#0c2a4d" stroke-width="2.5" stroke-linejoin="round" />
+        <path d="M104 22 H144 L153 50 H104 Z" fill="#cfe6ff" stroke="#0c2a4d" stroke-width="2" />
+        <path d="M54 54 V30 H62 V54" fill="#2b3542" stroke="#0c2a4d" stroke-width="2" />
+        <path d="M38 64 H88" stroke="#0c2a4d" stroke-width="2" />
+        <!-- ramię i lemiesz -->
+        <path d="M160 70 L204 84" stroke="#0c2a4d" stroke-width="6" stroke-linecap="round" />
+        <path d="M200 44 C214 60 216 92 208 114 H222 C228 90 226 60 214 44 Z" fill="#ffb27a" stroke="#0c2a4d" stroke-width="2.5" stroke-linejoin="round" />
+      </g>
+    </svg>
+  </div>
+  <div class="teren__grunt"></div>
+  <div class="teren__os mono">
+    {znaczniki.map((m) => <span style={`left: ${(m / 120) * 100}%`}>0+{String(m).padStart(3, '0')}</span>)}
+  </div>
+  <p class="teren__km mono"><span>Postęp robót</span> <strong data-km>0+000</strong></p>
+</div>
+
+<style>
+  .teren { position: relative; overflow: hidden; height: clamp(230px, 24vw, 280px); border-block: 1px solid rgb(12 42 77 / 0.12); background-color: #fff; }
+  .teren__scena { position: absolute; left: 0; right: 0; bottom: 74px; height: 124px; }
+  .teren__svg { position: absolute; left: 0; bottom: 0; width: 240px; height: auto; overflow: visible; }
+  .teren__slad { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: repeating-linear-gradient(90deg, rgb(12 42 77 / 0.35) 0 8px, transparent 8px 14px); transform: scaleX(0.05); transform-origin: left; }
+  .teren__grunt { position: absolute; left: 0; right: 0; bottom: 48px; height: 26px; background: repeating-linear-gradient(-45deg, rgb(12 42 77 / 0.25) 0 2px, transparent 2px 9px); border-top: 2px solid var(--granat); }
+  .teren__os { position: absolute; left: 0; right: 0; bottom: 14px; height: 22px; border-top: 1.5px solid var(--pomarancz); font-size: 0.72rem; color: var(--tekst-70); }
+  .teren__os span { position: absolute; top: 0; padding-top: 6px; transform: translateX(-50%); }
+  .teren__os span::before { content: ''; position: absolute; left: 50%; top: -6px; width: 1.5px; height: 10px; background: var(--pomarancz); }
+  .teren__os span:first-child { transform: none; }
+  .teren__os span:last-child { transform: translateX(-100%); }
+  .teren__km { position: absolute; top: 1.2rem; right: var(--gutter); margin: 0; font-size: 0.85rem; color: var(--tekst-70); border: 1px solid rgb(12 42 77 / 0.2); background: #fff; padding: 0.45rem 0.8rem; }
+  .teren__km strong { color: var(--pomarancz-ciemny); font-weight: 500; margin-left: 0.4rem; }
+  @media (max-width: 700px) {
+    .teren__svg { width: 170px; }
+    .teren__os span:nth-child(even) { display: none; }
+  }
+</style>

@@ -1,0 +1,132 @@
+/* Total Project: tokeny i style wspólne.
+   Motyw „rysunek techniczny”: granatowy arkusz z siatką (blueprint), jasny beton, pomarańcz budowlany jako akcent.
+   Ruch: GSAP + Lenis w src/scripts/ruch.ts, sceny 3D w src/lib/3d. Przy prefers-reduced-motion wszystko stoi. */
+
+:root {
+  --granat: #0c2a4d;        /* arkusz blueprint: hero, montaż, stopka */
+  --granat-2: #123a68;
+  --linia: #9fd0ff;         /* linie rysunku na granacie */
+  --linia-slaba: rgb(159 208 255 / 0.16);
+  --papier: #f3f5f7;        /* tło jasnych sekcji */
+  --beton: #e3e7eb;
+  --tekst: #0f1d2e;
+  --tekst-70: #4d5b6b;
+  --pomarancz: #ff6b1a;     /* akcent: przyciski, linie wymiarowe, żuraw */
+  --pomarancz-ciemny: #c24800; /* pomarańcz do tekstu na jasnym tle */
+  --woda: #2f8cff;
+
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.1rem);
+  --step-1: clamp(1.2rem, 1.1rem + 0.45vw, 1.45rem);
+  --step-2: clamp(1.5rem, 1.3rem + 0.9vw, 2.05rem);
+  --step-3: clamp(1.9rem, 1.5rem + 1.8vw, 3rem);
+  --step-4: clamp(2.4rem, 1.7rem + 3.3vw, 4.6rem);
+
+  --wrap: 1320px;
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+  --radius: 6px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 6rem; }
+body {
+  margin: 0; font-family: var(--font-sans); font-size: var(--step-0); line-height: 1.65;
+  color: var(--tekst); background: var(--papier); -webkit-font-smoothing: antialiased;
+}
+img, svg, canvas { display: block; max-width: 100%; }
+img { height: auto; }
+a { color: inherit; text-underline-offset: 0.2em; }
+p { margin: 0 0 1.1em; }
+ul { margin: 0 0 1.1em; padding-left: 1.2em; }
+
+h1, h2, h3 {
+  font-family: var(--font-sans); font-stretch: 118%; font-weight: 750; line-height: 1.04;
+  letter-spacing: -0.015em; margin: 0 0 0.6em; text-wrap: balance;
+}
+h1 { font-size: var(--step-4); }
+/* Na telefonie węższe litery: długie słowa („przepompownie”) mieszczą się w linii. */
+@media (max-width: 600px) {
+  h1, h2 { font-stretch: 100% !important; }
+  h1 { font-size: clamp(2rem, 9.5vw, 2.6rem) !important; overflow-wrap: anywhere; }
+}
+h2 { font-size: var(--step-3); }
+h3 { font-size: var(--step-2); font-stretch: 110%; }
+
+.wrap { width: min(100% - 2 * var(--gutter), var(--wrap)); margin-inline: auto; }
+.section { padding-block: clamp(4rem, 9vw, 8rem); }
+
+/* Arkusz blueprint: siatka główna co 120px i pomocnicza co 24px. */
+.arkusz {
+  background-color: var(--granat); color: #fff;
+  background-image:
+    linear-gradient(var(--linia-slaba) 1px, transparent 1px),
+    linear-gradient(90deg, var(--linia-slaba) 1px, transparent 1px),
+    linear-gradient(rgb(159 208 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(159 208 255 / 0.06) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+}
+.arkusz h1, .arkusz h2, .arkusz h3 { color: #fff; }
+/* Jasna siatka na papierze. */
+.milimetrowy {
+  background-image:
+    linear-gradient(rgb(12 42 77 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(12 42 77 / 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Mono: wymiary, jednostki, oznaczenia jak na rysunku. */
+.mono { font-family: var(--font-mono); font-weight: 500; letter-spacing: 0.01em; }
+
+/* Linia wymiarowa pod nagłówkiem sekcji: kreski na końcach, rysuje się przy wejściu. */
+.wymiar {
+  position: relative; display: block; width: min(320px, 70%); height: 12px; margin-bottom: 1.4rem;
+  color: var(--pomarancz);
+}
+.wymiar::before { content: ''; position: absolute; left: 0; right: 0; top: 5px; height: 2px; background: currentColor; transform-origin: left; }
+.wymiar::after { content: ''; position: absolute; inset: 0; border-inline: 2px solid currentColor; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 0.6em; font: 650 1rem/1 var(--font-sans); font-stretch: 108%;
+  padding: 1.05rem 1.6rem; border-radius: var(--radius); border: 2px solid var(--granat);
+  background: var(--granat); color: #fff; text-decoration: none; cursor: pointer;
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s, transform 0.25s var(--ease);
+}
+.btn:hover { transform: translateY(-2px); background: var(--granat-2); border-color: var(--granat-2); }
+.btn--pomarancz { background: var(--pomarancz); border-color: var(--pomarancz); color: var(--granat); }
+.btn--pomarancz:hover { background: #ff8440; border-color: #ff8440; }
+.btn--obrys { background: transparent; color: var(--granat); }
+.btn--obrys:hover { background: var(--granat); color: #fff; }
+.btn--jasny { background: transparent; border-color: rgb(255 255 255 / 0.55); color: #fff; }
+.btn--jasny:hover { background: #fff; color: var(--granat); border-color: #fff; }
+.btn svg { width: 1.15em; height: 1.15em; }
+
+:focus-visible { outline: 3px solid var(--pomarancz); outline-offset: 3px; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; z-index: 100; background: var(--pomarancz); color: var(--granat); padding: 0.6rem 1rem; font-weight: 700; }
+.skip-link:focus { top: 1rem; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Płótno 3D i etykiety wymiarów nad nim. */
+.scena { position: relative; }
+.scena canvas { width: 100%; height: 100%; }
+.wym {
+  position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap;
+  font: 500 0.82rem/1 var(--font-mono); color: var(--pomarancz); background: rgb(12 42 77 / 0.75);
+  padding: 0.3em 0.5em; border-radius: 3px; opacity: 0; transition: opacity 0.6s;
+}
+.wym.is-on { opacity: 1; }
+.wym--woda { color: #fff; background: var(--woda); }
+.jasna .wym { background: #fff; color: var(--pomarancz-ciemny); box-shadow: 0 2px 10px rgb(12 42 77 / 0.12); }
+.jasna .wym--woda { background: var(--woda); color: #fff; }
+
+/* Ruch: klasy ustawiane przez src/scripts/ruch.ts (html.js-ruch). Bez JS wszystko widać. */
+.js-ruch [data-wjazd] { opacity: 0; transform: translateY(28px); }
+
+@view-transition { navigation: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  @view-transition { navigation: none; }
+}
