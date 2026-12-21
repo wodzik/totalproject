@@ -8,6 +8,11 @@ import 'lenis/dist/lenis.css';
 const ograniczony = matchMedia('(prefers-reduced-motion: reduce)').matches;
 gsap.registerPlugin(ScrollTrigger);
 
+// Przypięta sekcja „Montaż”: zakres przewijania, w którym żuraw pracuje.
+let montazST: ScrollTrigger | undefined;
+// true podczas skoku z menu: żuraw ustawia się od razu, bez odtwarzania montażu.
+let skok = false;
+
 // Sceny 3D ładują się dopiero, gdy płótno zbliża się do ekranu (Three.js jest duży).
 const sceny = () => import('../lib/3d/sceny');
 const leniwie = (el: Element, fn: () => void) => {
@@ -29,14 +34,30 @@ if (!ograniczony) {
   gsap.ticker.add((t) => lenis.raf(t * 1000));
   gsap.ticker.lagSmoothing(0);
 
-  // Linki do sekcji strony głównej: płynny przejazd zamiast skoku.
+  // Skok do sekcji: płynny przejazd, a jeśli droga prowadzi przez przypiętą sekcję z żurawiem,
+  // od razu na miejsce (inaczej żuraw odtworzyłby cały montaż w sekundę).
+  const doSekcji = (cel: HTMLElement, plynnie = true) => {
+    const st = montazST;
+    // Przypięta sekcja mierzy się na końcu zakresu; jej początek zna ScrollTrigger.
+    const y = cel.id === 'montaz' && st ? st.start : cel.getBoundingClientRect().top + scrollY - 70;
+    const przezZurawia = st && Math.max(scrollY, y) > st.start + 1 && Math.min(scrollY, y) < st.end - 1;
+    if (!plynnie || przezZurawia) {
+      skok = true;
+      lenis.scrollTo(y, { immediate: true, force: true });
+      ScrollTrigger.update();
+      requestAnimationFrame(() => requestAnimationFrame(() => (skok = false)));
+    } else {
+      lenis.scrollTo(y, { duration: 1.4 });
+    }
+  };
+
   document.querySelectorAll<HTMLAnchorElement>('a[href^="/#"], a[href^="#"]').forEach((a) => {
     a.addEventListener('click', (e) => {
       const id = a.getAttribute('href')!.split('#')[1];
       const cel = id && document.getElementById(id);
       if (!cel) return;
       e.preventDefault();
-      lenis.scrollTo(cel, { offset: -70, duration: 1.4 });
+      doSekcji(cel);
       history.replaceState(null, '', `#${id}`);
     });
   });
@@ -47,7 +68,12 @@ if (!ograniczony) {
   liczniki();
   montaz();
   buldozer();
-  addEventListener('load', () => ScrollTrigger.refresh());
+  addEventListener('load', () => {
+    ScrollTrigger.refresh();
+    // Wejście z innej strony na /#sekcja: przeglądarka skoczyła, zanim powstało przypięcie, więc poprawiamy pozycję.
+    const cel = location.hash && document.getElementById(location.hash.slice(1));
+    if (cel) doSekcji(cel, false);
+  });
 } else {
   montaz();
 }
@@ -105,22 +131,27 @@ function montaz() {
   const pasek = sekcja.querySelector<HTMLElement>('[data-postep]');
   const onKrok = (k: number) => kroki.forEach((el, i) => el.classList.toggle('is-active', i === k));
 
+  // Przypięcie powstaje od razu (stała wysokość strony od początku), scena 3D dochodzi, gdy się załaduje.
+  let sc: { ustawPostep(x: number, natychmiast?: boolean): void } | undefined;
+  let postep = 0;
+  if (!ograniczony) {
+    montazST = ScrollTrigger.create({
+      trigger: sekcja,
+      start: 'top top',
+      end: '+=320%',
+      pin: true,
+      scrub: true,
+      onUpdate: (self) => {
+        postep = self.progress;
+        sc?.ustawPostep(postep, skok);
+        if (pasek) pasek.style.transform = `scaleX(${postep})`;
+      },
+    });
+  }
   leniwie(canvas, () =>
     sceny().then((s) => {
-      const sc = s.montaz(canvas, onKrok);
-      if (ograniczony) { sc.ustawPostep(1); return; }
-      ScrollTrigger.create({
-        trigger: sekcja,
-        start: 'top top',
-        end: '+=320%',
-        pin: true,
-        scrub: true,
-        onUpdate: (self) => {
-          sc.ustawPostep(self.progress);
-          if (pasek) pasek.style.transform = `scaleX(${self.progress})`;
-        },
-      });
-      ScrollTrigger.refresh();
+      sc = s.montaz(canvas, onKrok);
+      sc.ustawPostep(ograniczony ? 1 : postep, true);
     }),
   );
 }

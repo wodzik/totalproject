@@ -111,7 +111,10 @@ export function montaz(canvas: HTMLCanvasElement, onKrok: (krok: number) => void
   const zawiesie = p.hw + 1.4; // odległość haka od spodu elementu
 
   let cel = 0, postep = 0, ostatniKrok = -1;
-  const ustawPostep = (x: number) => (cel = clamp(x));
+  const ustawPostep = (x: number, natychmiast = false) => {
+    cel = clamp(x);
+    if (natychmiast) postep = cel;
+  };
   if (ruchOgraniczony()) cel = postep = 1;
 
   const n = czesci.length;
