@@ -62,6 +62,7 @@ const oferta = [
 ];
 
 const kroki = [
+  { t: 'Dźwig na miejscu', d: 'Żuraw samojezdny dojeżdża na plac budowy, rozstawia podpory i wysuwa teleskopowy wysięgnik nad miejsce rozładunku.' },
   { t: 'Półdennica', d: 'Pierwszy element zamyka zbiornik od czoła. Długość wewnętrzna półdennicy Lwd: 2,5, 2,8 albo 3,0 m.' },
   { t: 'U-kształty', d: 'Elementy wydłużające o długości 2,5 i 3,0 m dokładane w osi zbiornika. Ich liczba ustala długość i pojemność.' },
   { t: 'Druga półdennica', d: 'Zamyka zbiornik. Szerokość wewnętrzna Sw od 4,6 do 8,0 m, wysokość wewnętrzna Hw od 1,5 do 3,0 m.' },
@@ -138,9 +139,9 @@ const kroki = [
 
   <Teren />
 
-  <!-- Montaż: przypięta sekcja; żuraw stoi w miejscu, przewijanie go obraca i odkłada prefabrykaty. -->
+  <!-- Montaż: przypięta sekcja; przewijanie prowadzi żuraw samojezdny: dojazd, podpory, układanie prefabrykatów. -->
   <section class="montaz arkusz" id="montaz" data-montaz>
-    <div class="scena montaz__scena"><canvas aria-label="Żuraw wieżowy montuje zbiornik z prefabrykatów" role="img"></canvas></div>
+    <div class="scena montaz__scena"><canvas aria-label="Żuraw samojezdny montuje zbiornik z prefabrykatów" role="img"></canvas></div>
     <div class="wrap montaz__wrap">
       <div class="montaz__panel">
         <span class="wymiar"></span>

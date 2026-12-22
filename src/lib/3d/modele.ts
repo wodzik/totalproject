@@ -1,4 +1,4 @@
-// Modele 3D budowane z wymiarów (metry): zbiornik modułowy, studnia, przepompownia, żuraw wieżowy.
+// Modele 3D budowane z wymiarów (metry): zbiornik modułowy, studnia, przepompownia, żuraw samojezdny.
 // Dwa style: „plan” (linie jak na rysunku technicznym, na granatowym tle) i „beton” (bryły w świetle).
 import * as THREE from 'three';
 import type { Styl } from './viewer';
@@ -259,106 +259,172 @@ export function pompa(m: Materialy) {
   return g;
 }
 
-/* ---------------- Żuraw wieżowy (linie jak na rysunku) ---------------- */
+/* ---------------- Żuraw samojezdny (autodźwig z wysięgnikiem teleskopowym) ---------------- */
 
-function kratownica(dl: number, sz: number, wys: number, oś: 'x' | 'y', krok = 1.2) {
-  // Prostopadłościan z krzyżulcami: pasy w narożnikach, poprzeczki i przekątne co `krok`.
-  const v: number[] = [];
-  const p = (a: number, b: number, c: number) => (oś === 'y' ? [b, a, c] : [a, b, c]);
-  const naroza = oś === 'y'
-    ? [[-sz / 2, -sz / 2], [sz / 2, -sz / 2], [sz / 2, sz / 2], [-sz / 2, sz / 2]]
-    : [[0, -sz / 2], [0, sz / 2], [wys, sz / 2], [wys, -sz / 2]];
-  const n = Math.max(1, Math.round(dl / krok));
-  const pt = (t: number, k: number[]) => (oś === 'y' ? [k[0], t, k[1]] : [t, k[0], k[1]]);
-  for (let i = 0; i < 4; i++) {
-    const a = naroza[i], b = naroza[(i + 1) % 4];
-    v.push(...pt(0, a), ...pt(dl, a));
-    for (let j = 0; j <= n; j++) {
-      const t0 = (j / n) * dl;
-      v.push(...pt(t0, a), ...pt(t0, b));
-      if (j < n) {
-        const t1 = ((j + 1) / n) * dl;
-        if (j % 2) v.push(...pt(t0, a), ...pt(t1, b));
-        else v.push(...pt(t0, b), ...pt(t1, a));
-      }
+export interface Autodzwig {
+  grupa: THREE.Group;
+  /** Oś obrotu nadwozia i wysokość przegubu wysięgnika (świat). */
+  os: THREE.Vector3;
+  /** Przejechana droga podwozia w metrach (obraca koła). */
+  jedz(droga: number): void;
+  /** Podpory: 0 schowane, 1 wysunięte i opuszczone. */
+  rozstaw(s: number): void;
+  /** Ustawienie wysięgnika: obrót nadwozia, kąt uniesienia, długość wysięgnika i lina od głowicy do haka. */
+  wysiegnik(kat: number, uniesienie: number, dlugosc: number, lina: number): void;
+  /** Hak na zasięgu r od osi i wysokości y (świat), głowica wysięgnika na wysokości yGlowicy. */
+  ustaw(kat: number, r: number, yHaka: number, yGlowicy: number): void;
+}
+
+const BOOM = 8; // długość jednego członu wysięgnika
+const CZLONY = 4;
+
+export function autodzwig(m: Materialy): Autodzwig {
+  // Podwozie jedzie wzdłuż +z (kabina kierowcy z przodu), nadwozie obrotowe z tyłu.
+  const grupa = new THREE.Group();
+  const podwozie = bryla(new THREE.BoxGeometry(2.6, 1.0, 11), m.beton, m);
+  podwozie.position.set(0, 1.35, -1.4);
+  grupa.add(podwozie);
+  const kabina = bryla(new THREE.BoxGeometry(2.5, 1.9, 1.9), m.stal, m);
+  kabina.position.set(0, 2.3, 4.9);
+  grupa.add(kabina);
+  const szyba = bryla(new THREE.BoxGeometry(2.2, 0.8, 0.05), m.ciemny, m);
+  szyba.position.set(0, 2.75, 5.86);
+  grupa.add(szyba);
+
+  // Koła: cztery osie, szprychy pokazują obrót.
+  const kola: THREE.Object3D[] = [];
+  const R = 0.62;
+  const geomKolo = new THREE.CylinderGeometry(R, R, 0.5, 28);
+  geomKolo.rotateZ(Math.PI / 2);
+  const szprychy = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0.26, R * 0.85, 0), new THREE.Vector3(0.26, -R * 0.85, 0),
+    new THREE.Vector3(0.26, 0, R * 0.85), new THREE.Vector3(0.26, 0, -R * 0.85),
+    new THREE.Vector3(-0.26, R * 0.85, 0), new THREE.Vector3(-0.26, -R * 0.85, 0),
+    new THREE.Vector3(-0.26, 0, R * 0.85), new THREE.Vector3(-0.26, 0, -R * 0.85),
+  ]);
+  for (const z of [4.6, 2.9, -3.9, -5.6]) {
+    for (const x of [-1.38, 1.38]) {
+      const k = bryla(geomKolo, m.ciemny, m, 40);
+      k.add(new THREE.LineSegments(szprychy, m.krawedz));
+      k.position.set(x, R, z);
+      grupa.add(k);
+      kola.push(k);
     }
   }
-  void p;
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-  return g;
-}
 
-export interface Zuraw {
-  grupa: THREE.Group;
-  obrot: THREE.Group;
-  wozek: THREE.Object3D;
-  hak: THREE.Object3D;
-  lina: THREE.Line;
-  wysokosc: number;
-  /** Ustawia wózek na wysięgniku (odległość od osi) i hak na wysokości y (świat). */
-  ustaw(kat: number, zasieg: number, yHaka: number): void;
-}
+  // Podpory: belka wysuwa się na bok, potem siłownik opuszcza stopę na ziemię.
+  const podpory: { belka: THREE.Object3D; noga: THREE.Object3D; stopa: THREE.Object3D; strona: number }[] = [];
+  for (const z of [3.7, -6.6]) {
+    for (const strona of [-1, 1]) {
+      const belka = bryla(new THREE.BoxGeometry(2.4, 0.35, 0.45), m.stal, m);
+      belka.position.set(strona * 0.4, 1.15, z);
+      const noga = bryla(new THREE.BoxGeometry(0.3, 1, 0.3), m.stal, m);
+      const stopa = bryla(new THREE.BoxGeometry(0.9, 0.12, 0.9), m.beton, m);
+      grupa.add(belka, noga, stopa);
+      podpory.push({ belka, noga, stopa, strona });
+    }
+  }
 
-export function zuraw(m: Materialy, H = 16, wysieg = 20, przeciw = 6.5): Zuraw {
-  const grupa = new THREE.Group();
-  const linie = m.krawedz;
-  const maszt = new THREE.LineSegments(kratownica(H, 1.4, 0, 'y', 1.4), linie);
-  grupa.add(maszt);
-  const fund = bryla(new THREE.BoxGeometry(4, 0.8, 4), m.beton, m);
-  fund.position.y = -0.4;
-  grupa.add(fund);
-
+  // Nadwozie obrotowe: wieniec, kabina operatora, przeciwwaga.
   const obrot = new THREE.Group();
-  obrot.position.y = H;
+  obrot.position.set(0, 1.85, -3.8);
   grupa.add(obrot);
-  const kabina = bryla(new THREE.BoxGeometry(1.6, 1.4, 1.5), m.stal, m);
-  kabina.position.set(1.1, -0.3, 1.2);
-  obrot.add(kabina);
-  const ramie = new THREE.LineSegments(kratownica(wysieg, 1.1, 1.1, 'x', 1.25), linie);
-  obrot.add(ramie);
-  const przeciwRamie = new THREE.LineSegments(kratownica(przeciw, 1.3, 0.9, 'x', 1.3), linie);
-  przeciwRamie.scale.x = -1;
-  obrot.add(przeciwRamie);
-  const balast = bryla(new THREE.BoxGeometry(1.8, 1.6, 1.6), m.beton, m);
-  balast.position.set(-przeciw + 1.1, -0.4, 0);
-  obrot.add(balast);
-  // Wieżyczka i odciągi.
-  const szczyt = new THREE.Vector3(0, 5, 0);
-  const odciagi = new THREE.BufferGeometry().setFromPoints([
-    new THREE.Vector3(-0.6, 1.1, -0.55), szczyt, new THREE.Vector3(0.6, 1.1, -0.55), szczyt,
-    new THREE.Vector3(-0.6, 1.1, 0.55), szczyt, new THREE.Vector3(0.6, 1.1, 0.55), szczyt,
-    szczyt, new THREE.Vector3(wysieg * 0.72, 1.1, 0), szczyt, new THREE.Vector3(-przeciw, 0.9, 0),
-  ]);
-  obrot.add(new THREE.LineSegments(odciagi, m.akcent));
+  const wieniec = bryla(new THREE.CylinderGeometry(1.15, 1.15, 0.4, 32), m.ciemny, m, 40);
+  wieniec.position.y = 0.2;
+  obrot.add(wieniec);
+  const rama = bryla(new THREE.BoxGeometry(4.2, 0.8, 2.3), m.beton, m);
+  rama.position.set(-0.6, 0.8, 0);
+  obrot.add(rama);
+  const kabinaOp = bryla(new THREE.BoxGeometry(1.6, 1.5, 0.9), m.stal, m);
+  kabinaOp.position.set(0.9, 1.75, 1.0);
+  obrot.add(kabinaOp);
+  const przeciwwaga = bryla(new THREE.BoxGeometry(1.2, 1.4, 2.3), m.beton, m);
+  przeciwwaga.position.set(-2.4, 1.6, 0);
+  obrot.add(przeciwwaga);
 
-  const wozek = bryla(new THREE.BoxGeometry(0.9, 0.3, 1.0), m.stal, m);
-  wozek.position.y = -0.15;
-  obrot.add(wozek);
+  // Wysięgnik teleskopowy: przegub nad wieńcem, człony wysuwają się jeden z drugiego.
+  const przegub = new THREE.Group();
+  przegub.position.set(-1.3, 1.6, 0);
+  obrot.add(przegub);
+  const czlony: THREE.Object3D[] = [];
+  for (let k = 0; k < CZLONY; k++) {
+    const h = 0.95 - k * 0.17, w = 0.8 - k * 0.14;
+    const g = new THREE.BoxGeometry(BOOM, h, w);
+    g.translate(BOOM / 2, 0, 0);
+    const c = bryla(g, k === 0 ? m.stal : m.beton, m);
+    przegub.add(c);
+    czlony.push(c);
+  }
+  const glowica = bryla(new THREE.BoxGeometry(0.7, 0.6, 0.5), m.stal, m);
+  przegub.add(glowica);
+  // Siłownik unoszący wysięgnik: od ramy do pierwszego członu.
+  const silownik = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), m.akcent);
+  obrot.add(silownik);
+
   const hak = new THREE.Group();
   const blok = bryla(new THREE.BoxGeometry(0.5, 0.6, 0.35), m.stal, m);
   blok.position.y = 0.3;
   hak.add(blok);
   grupa.add(hak);
-  const linaGeom = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-  const lina = new THREE.Line(linaGeom, m.akcent);
+  const lina = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), m.akcent);
   grupa.add(lina);
 
-  const ustaw = (kat: number, zasieg: number, yHaka: number) => {
+  // Oś obrotu i przegub w układzie grupy (przegub jest przesunięty od osi o -1.3 w kierunku wysięgnika).
+  const os = () => new THREE.Vector3(grupa.position.x, grupa.position.y + obrot.position.y + przegub.position.y, grupa.position.z + obrot.position.z);
+  const tmp = new THREE.Vector3();
+
+  const wysiegnik = (kat: number, uniesienie: number, dlugosc: number, linaDl: number) => {
     obrot.rotation.y = kat;
-    wozek.position.x = zasieg;
-    const x = Math.cos(kat) * zasieg, z = -Math.sin(kat) * zasieg;
-    hak.position.set(x, yHaka, z);
+    przegub.rotation.z = uniesienie;
+    const wysuw = Math.max(0, dlugosc - BOOM) / (CZLONY - 1);
+    czlony.forEach((c, k) => (c.position.x = k * wysuw));
+    glowica.position.x = BOOM + (CZLONY - 1) * wysuw;
+    const pos = silownik.geometry.attributes.position as THREE.BufferAttribute;
+    const zacz = new THREE.Vector3(0.6, 0.9, 0);
+    const kon = new THREE.Vector3(BOOM * 0.42, 0, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), uniesienie).add(przegub.position);
+    pos.setXYZ(0, zacz.x, zacz.y, zacz.z); pos.setXYZ(1, kon.x, kon.y, kon.z); pos.needsUpdate = true;
+    silownik.geometry.computeBoundingSphere();
+    // Głowica w układzie grupy: hak wisi pionowo pod nią.
+    grupa.updateMatrixWorld(true);
+    glowica.getWorldPosition(tmp);
+    grupa.worldToLocal(tmp);
+    hak.position.set(tmp.x, tmp.y - 0.3 - linaDl, tmp.z);
     hak.rotation.y = kat;
-    const pos = lina.geometry.attributes.position as THREE.BufferAttribute;
-    pos.setXYZ(0, x, H - 0.3, z);
-    pos.setXYZ(1, x, yHaka + 0.6, z);
-    pos.needsUpdate = true;
+    const lp = lina.geometry.attributes.position as THREE.BufferAttribute;
+    lp.setXYZ(0, tmp.x, tmp.y - 0.3, tmp.z); lp.setXYZ(1, tmp.x, hak.position.y + 0.6, tmp.z); lp.needsUpdate = true;
     lina.geometry.computeBoundingSphere();
   };
-  ustaw(0, wysieg * 0.6, H - 4);
-  return { grupa, obrot, wozek, hak, lina, wysokosc: H, ustaw };
+
+  const ustaw = (kat: number, r: number, yHaka: number, yGlowicy: number) => {
+    // Przegub leży 1.3 m za osią (po przeciwnej stronie niż hak), więc zasięg od przegubu = r + 1.3.
+    const o = os();
+    const dx = r + 1.3, dy = yGlowicy - o.y;
+    const uniesienie = Math.atan2(dy, dx);
+    const dl = Math.hypot(dx, dy);
+    wysiegnik(kat, uniesienie, dl, Math.max(0.5, yGlowicy - 0.3 - yHaka - grupa.position.y));
+  };
+
+  const rozstaw = (s: number) => {
+    const wysun = clamp01(s / 0.55), opusc = clamp01((s - 0.55) / 0.45);
+    podpory.forEach(({ belka, noga, stopa, strona }) => {
+      const x = strona * (0.4 + wysun * 2.3);
+      belka.position.x = x;
+      const xs = x + strona * 1.0;
+      const dol = 1.0 - opusc * 0.98; // spód stopy: od 1.0 m nad ziemią do ziemi
+      noga.position.set(xs, (1.15 + dol) / 2, belka.position.z);
+      noga.scale.y = Math.max(0.05, 1.15 - dol);
+      stopa.position.set(xs, dol + 0.06, belka.position.z);
+    });
+  };
+
+  const jedz = (droga: number) => kola.forEach((k) => (k.rotation.x = droga / R));
+
+  rozstaw(0);
+  wysiegnik(-Math.PI / 2, -0.06, BOOM, 0.6);
+  return { grupa, get os() { return os(); }, jedz, rozstaw, wysiegnik, ustaw };
 }
+
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
 /** Siatka terenu w kolorach stylu. */
 export function teren(styl: Styl, rozmiar = 60) {

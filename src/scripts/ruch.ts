@@ -124,8 +124,8 @@ function liczniki() {
 }
 
 /**
- * Montaż zbiornika: sekcja przypięta do ekranu, żuraw stoi w jednym miejscu,
- * a przewijanie obraca go i odkłada kolejne prefabrykaty. Kroki po lewej podświetlają się na bieżąco.
+ * Montaż zbiornika: sekcja przypięta do ekranu; przewijanie prowadzi żuraw samojezdny
+ * (dojazd, podpory, układanie prefabrykatów). Kroki po lewej podświetlają się na bieżąco.
  */
 function montaz() {
   const sekcja = document.querySelector<HTMLElement>('[data-montaz]');

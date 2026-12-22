@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { viewer, dazyc, postepPrzewijania, ruchOgraniczony } from './viewer';
 import {
-  materialy, czesciZbiornika, woda, dlugoscSegmentow, zbiornik, studnia, walec, rura, pompa, zuraw, teren, T,
+  materialy, czesciZbiornika, woda, dlugoscSegmentow, zbiornik, studnia, walec, rura, pompa, autodzwig, teren, T,
   type ParamZbiornika, type Materialy,
 } from './modele';
 
@@ -72,19 +72,21 @@ export function hero(canvas: HTMLCanvasElement) {
   (m.akcent as THREE.LineBasicMaterial).transparent = true;
 }
 
-/* ---------------- Montaż: żuraw w jednym miejscu, obraca się przy przewijaniu ---------------- */
+/* ---------------- Montaż: żuraw samojezdny dojeżdża, rozstawia podpory i układa prefabrykaty ---------------- */
 
 export function montaz(canvas: HTMLCanvasElement, onKrok: (krok: number) => void) {
   // Na dużym ekranie obraz przesunięty w prawo, obok panelu z krokami.
   const v = viewer(canvas, {
-    // Telefon (pionowy kadr): kamera dalej i wyżej, żeby zmieścić żuraw i zbiornik.
-    styl: 'plan', kamera: innerWidth < 700 ? [-30, 34, 78] : [-24, 20, 44], cel: innerWidth < 700 ? [6, 4, 4] : [5, 9, 3], fov: 40,
+    // Telefon (pionowy kadr): kamera dalej i wyżej, żeby zmieścić dźwig i zbiornik.
+    styl: 'plan', kamera: innerWidth < 700 ? [-34, 36, 74] : [-24, 17, 40], cel: innerWidth < 700 ? [3, -8, 4] : [4, 6, 2], fov: 40,
     przesuniecie: () => (innerWidth > 960 ? Math.min(300, innerWidth * 0.2) : 0),
   });
   const m = materialy('plan');
   (m.akcent as THREE.LineBasicMaterial).transparent = true;
-  const z = zuraw(m, 17, 21, 7);
-  v.scena.add(z.grupa, teren('plan', 70));
+  const d = autodzwig(m);
+  const postoj = new THREE.Vector3(-3, 0, -1); // tu dźwig staje i rozstawia podpory
+  const startZ = -42;
+  v.scena.add(d.grupa, teren('plan', 100));
 
   const p: ParamZbiornika = { sw: 5, hw: 2, lwd: 2.5, segmenty: [3, 2.5, 3] };
   const Ls = dlugoscSegmentow(p);
@@ -98,16 +100,17 @@ export function montaz(canvas: HTMLCanvasElement, onKrok: (krok: number) => void
   baza.add(w);
 
   // Miejsce rozładunku prefabrykatów (z ciężarówki): tu hak podejmuje kolejny element.
-  const odbior = new THREE.Vector3(-3, 0, 12);
-  const katDo = (x: number, zz: number) => Math.atan2(-zz, x);
-  const zasiegDo = (x: number, zz: number) => Math.hypot(x, zz);
+  const odbior = new THREE.Vector3(-4, 0, 11);
+  // Kąt i zasięg liczone od osi obrotu dźwigu (po postoju).
+  const katDo = (x: number, zz: number) => Math.atan2(-(zz - postoj.z - (-3.8)), x - postoj.x);
+  const zasiegDo = (x: number, zz: number) => Math.hypot(x - postoj.x, zz - postoj.z - (-3.8));
+  const osX = postoj.x, osZ = postoj.z - 3.8;
   const celSwiat = (c: (typeof czesci)[number]) => new THREE.Vector3(baza.position.x + c.x, 0, baza.position.z);
   // Punkt zaczepienia: środek elementu (półdennice mają środek przesunięty od styku).
-  const srodekElementu = (c: (typeof czesci)[number]) => {
-    const l = c.klucz === 'A' ? -p.lwd / 2 : c.klucz === 'B' ? p.lwd / 2 : Number(c.klucz.split('-')[1]) / 2;
-    return l;
-  };
-  const yGora = z.wysokosc - 3.5;
+  const srodekElementu = (c: (typeof czesci)[number]) =>
+    c.klucz === 'A' ? -p.lwd / 2 : c.klucz === 'B' ? p.lwd / 2 : Number(c.klucz.split('-')[1]) / 2;
+  const yGlowicy = 14;
+  const yGora = 9.5; // hak w górze podczas obrotu
   const zawiesie = p.hw + 1.4; // odległość haka od spodu elementu
 
   let cel = 0, postep = 0, ostatniKrok = -1;
@@ -118,35 +121,63 @@ export function montaz(canvas: HTMLCanvasElement, onKrok: (krok: number) => void
   if (ruchOgraniczony()) cel = postep = 1;
 
   const n = czesci.length;
+  const DOJAZD = 0.1, PODPORY = 0.17, START = 0.23; // dojazd, podpory, uniesienie wysięgnika
   const KON = 0.86; // reszta przewijania: napełnianie
+  const lerp = THREE.MathUtils.lerp;
+  // Kąt obrotu po krótszym łuku.
+  const katLerp = (a: number, b: number, t: number) => {
+    let dd = b - a;
+    while (dd > Math.PI) dd -= 2 * Math.PI;
+    while (dd < -Math.PI) dd += 2 * Math.PI;
+    return a + dd * t;
+  };
+  const kOdb = katDo(odbior.x, odbior.z), rOdb = zasiegDo(odbior.x, odbior.z);
 
   v.naKlatke((_t, dt) => {
     postep = dazyc(postep, cel, dt, 8);
-    const pe = clamp(postep / KON) * n; // który element (z częścią ułamkową)
+
+    // 1. Dojazd: podwozie jedzie wzdłuż osi z, koła się obracają.
+    const sj = ease(clamp(postep / DOJAZD));
+    const z = lerp(startZ, postoj.z, sj);
+    d.grupa.position.set(postoj.x, 0, z);
+    d.jedz(z - startZ);
+    // 2. Podpory.
+    d.rozstaw(clamp((postep - DOJAZD) / (PODPORY - DOJAZD)));
+
+    czesci.forEach((c, j) => { c.obiekt.visible = false; c.obiekt.position.set(c.x, 0, 0); });
+    const wl = clamp((postep - KON) / (1 - KON));
+    w.scale.y = Math.max(0.001, ease(wl) * p.hw * 0.8);
+    w.visible = wl > 0;
+
+    if (postep < PODPORY) {
+      // Wysięgnik złożony nad kabiną kierowcy, pierwszy element czeka na rozładunku.
+      d.wysiegnik(-Math.PI / 2, -0.06, 8, 0.6);
+      czekaNaRozladunku(0);
+      krok(0);
+      return;
+    }
+    if (postep < START) {
+      // 3. Wysięgnik unosi się, obraca nad rozładunek i wysuwa.
+      const s = ease((postep - PODPORY) / (START - PODPORY));
+      const dx = rOdb + 1.3, dy = yGlowicy - d.os.y;
+      d.wysiegnik(katLerp(-Math.PI / 2, kOdb, s), lerp(-0.06, Math.atan2(dy, dx), s), lerp(8, Math.hypot(dx, dy), s), lerp(0.6, yGlowicy - 0.3 - yGora, s));
+      czekaNaRozladunku(0);
+      krok(0);
+      return;
+    }
+
+    const pe = clamp((postep - START) / (KON - START)) * n; // który element (z częścią ułamkową)
     const i = Math.min(n - 1, Math.floor(pe));
     const f = postep >= KON ? 1 : pe - i;
-
-    czesci.forEach((c, j) => {
-      c.obiekt.visible = j <= i;
-      if (j < i || postep >= KON) c.obiekt.position.set(c.x, 0, 0);
-    });
+    czesci.forEach((c, j) => { c.obiekt.visible = j <= i; });
 
     const c = czesci[i];
     const dx = srodekElementu(c);
     const docel = celSwiat(c).add(new THREE.Vector3(dx, 0, 0));
-    const kOdb = katDo(odbior.x, odbior.z), rOdb = zasiegDo(odbior.x, odbior.z);
     const kCel = katDo(docel.x, docel.z), rCel = zasiegDo(docel.x, docel.z);
     // Poprzedni cel: hak wraca od niego do rozładunku.
     const prev = i > 0 ? celSwiat(czesci[i - 1]).add(new THREE.Vector3(srodekElementu(czesci[i - 1]), 0, 0)) : odbior;
     const kPrev = katDo(prev.x, prev.z), rPrev = zasiegDo(prev.x, prev.z);
-    const lerp = THREE.MathUtils.lerp;
-    // Kąt obrotu po krótszym łuku.
-    const katLerp = (a: number, b: number, t: number) => {
-      let d = b - a;
-      while (d > Math.PI) d -= 2 * Math.PI;
-      while (d < -Math.PI) d += 2 * Math.PI;
-      return a + d * t;
-    };
 
     let kat: number, zas: number, yHak: number, niesie = false, yEl = 0;
     if (f < 0.2) { // obrót do rozładunku z poprzedniego miejsca
@@ -158,7 +189,7 @@ export function montaz(canvas: HTMLCanvasElement, onKrok: (krok: number) => void
     } else if (f < 0.45) { // podniesienie elementu
       const s = ease((f - 0.32) / 0.13);
       kat = kOdb; zas = rOdb; yHak = lerp(zawiesie, yGora, s); niesie = true; yEl = yHak - zawiesie;
-    } else if (f < 0.75) { // obrót nad miejsce montażu
+    } else if (f < 0.75) { // obrót i wysuw nad miejsce montażu
       const s = ease((f - 0.45) / 0.3);
       kat = katLerp(kOdb, kCel, s); zas = lerp(rOdb, rCel, s); yHak = yGora; niesie = true; yEl = yHak - zawiesie;
     } else if (f < 0.9) { // opuszczenie na miejsce
@@ -169,27 +200,27 @@ export function montaz(canvas: HTMLCanvasElement, onKrok: (krok: number) => void
       kat = kCel; zas = rCel; yHak = lerp(zawiesie, yGora, s);
     }
     if (postep >= KON) { kat = kCel; zas = rCel; yHak = yGora; niesie = false; }
-    z.ustaw(kat, zas, yHak);
+    d.ustaw(kat, zas, yHak, yGlowicy);
 
     if (postep < KON) {
-      if (f < 0.32) {
-        // Element czeka na rozładunku.
-        c.obiekt.position.set(odbior.x - baza.position.x - dx, 0, odbior.z - baza.position.z);
-      } else if (niesie) {
-        const hx = Math.cos(kat) * zas, hz = -Math.sin(kat) * zas;
+      if (f < 0.32) czekaNaRozladunku(i);
+      else if (niesie) {
+        const hx = osX + Math.cos(kat) * zas, hz = osZ - Math.sin(kat) * zas;
         c.obiekt.position.set(hx - baza.position.x - dx, yEl, hz - baza.position.z);
-      } else {
-        c.obiekt.position.set(c.x, 0, 0);
       }
     }
 
-    const wl = clamp((postep - KON) / (1 - KON));
-    w.scale.y = Math.max(0.001, ease(wl) * p.hw * 0.8);
-    w.visible = wl > 0;
-
-    const krok = postep >= KON + 0.02 ? 3 : i === 0 ? 0 : i === n - 1 ? 2 : 1;
-    if (krok !== ostatniKrok) { ostatniKrok = krok; onKrok(krok); }
+    krok(postep >= KON + 0.02 ? 4 : i === 0 ? 1 : i === n - 1 ? 3 : 2);
   });
+
+  function czekaNaRozladunku(i: number) {
+    const c = czesci[i];
+    c.obiekt.visible = true;
+    c.obiekt.position.set(odbior.x - baza.position.x - srodekElementu(c), 0, odbior.z - baza.position.z);
+  }
+  function krok(k: number) {
+    if (k !== ostatniKrok) { ostatniKrok = k; onKrok(k); }
+  }
 
   return { ustawPostep };
 }

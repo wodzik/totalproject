@@ -11,7 +11,7 @@
 ## Co zmieniono
 
 - Stare rendery i zdjęcia zastąpione modelami 3D budowanymi z wymiarów (Three.js). Oryginalne obrazy są w repo Drupala.
-- Nowe: strona Kontakt z formularzem (Web3Forms), sekcja „Montaż zbiornika” z żurawiem, pas z buldożerem, mapa zastąpiona linkiem do OpenStreetMap (stara mapa miała znacznik w przybliżonym miejscu).
+- Nowe: strona Kontakt z formularzem (Web3Forms), sekcja „Montaż zbiornika” z żurawiem samojezdnym (dojazd, podpory, wysięgnik teleskopowy), pas z buldożerem, mapa zastąpiona linkiem do OpenStreetMap (stara mapa miała znacznik w przybliżonym miejscu).
 - Kalkulator: wysokość wypełnienia h ograniczona do Hw (stary formularz tylko o tym informował), liczba U-kształtów to liczby całkowite od 0 do 20 (stary przyjmował ułamki). Wzory bez zmian.
 
 ## Do zrobienia
